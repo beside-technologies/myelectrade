@@ -248,6 +248,203 @@
   border-color: var(--status-danger-border);
 }
 
+/* Flagship Hardware Motion System (GPU-accelerated transforms & opacity only) */
+@keyframes met-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes met-glow-breathe {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.07);
+  }
+}
+
+@keyframes met-stage-enter {
+  0% {
+    opacity: 0;
+    transform: scale(1.055) translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes met-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes met-progress-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes met-beam {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes met-hero-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.met-hero-rise {
+  animation: met-hero-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.met-hero-rise-delay-1 {
+  animation: met-hero-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.met-hero-rise-delay-2 {
+  animation: met-hero-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.met-hero-rise-delay-3 {
+  animation: met-hero-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.met-float {
+  animation: met-float 6.4s ease-in-out infinite;
+}
+
+.met-glow-breathe {
+  animation: met-glow-breathe 7.2s ease-in-out infinite;
+}
+
+.met-stage-enter {
+  animation: met-stage-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.met-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: met-marquee 32s linear infinite;
+}
+
+.met-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.met-progress-bar {
+  transform-origin: left center;
+  animation: met-progress-fill 5.2s linear forwards;
+}
+
+.met-beam {
+  animation: met-beam 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.met-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 80% 70% at 62% 45%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 62% 45%, #000 30%, transparent 100%);
+}
+
+.met-spotlight-card {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.35s ease;
+  will-change: transform;
+}
+
+.met-spotlight-card::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgba(16, 185, 129, 0.14),
+    transparent 60%
+  );
+  transition: opacity 0.3s ease;
+}
+
+.met-spotlight-card:hover::after {
+  opacity: 1;
+}
+
+.met-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.met-sheen::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.met-sheen:hover::before {
+  transform: translateX(130%) skewX(-20deg);
+}
+
+.met-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.met-accordion-panel[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.met-accordion-inner {
+  overflow: hidden;
+}
+
 @media print {
   .no-print {
     display: none !important;
