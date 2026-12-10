@@ -12,13 +12,17 @@ export default {
       throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY Worker secrets');
     }
 
+    const headers: Record<string, string> = {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      'Content-Type': 'application/json',
+    };
+    if (env.SUPABASE_SERVICE_ROLE_KEY.startsWith('eyJ')) {
+      headers.Authorization = `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`;
+    }
+
     const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/release_expired_stock_holds`, {
       method: 'POST',
-      headers: {
-        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: '{}',
     });
 
