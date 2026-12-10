@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="2400" height="480" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&amp;display=swap');
+      .wm {
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-weight: 800;
+        font-size: 62px;
+        letter-spacing: -2.1px;
+      }
+    </style>
+  </defs>
+  <g transform="translate(12 14) scale(1.3125)">
+    <path d="M13 40V21L21 13H45" stroke="#111318" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>
+    <rect x="44" y="8.5" width="9" height="9" rx="1.5" fill="#059669"/>
+    <path d="M51 24V43L43 51H19" stroke="#111318" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>
+    <rect x="11" y="46.5" width="9" height="9" rx="1.5" fill="#059669"/>
+    <rect x="25.5" y="25.5" width="13" height="13" rx="2" fill="#111318"/>
+  </g>
+  <text x="116" y="77" fill="#111318" class="wm">MyElectrade</text>
+</svg>

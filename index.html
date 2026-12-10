@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/brand/myelectrade-app-icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon-180.png" />
+    <title>MyElectrade | Direct Wholesale Electronics &amp; Verified Hardware Supply</title>
+    <meta
+      name="description"
+      content="Direct wholesale consumer electronics supply for Nigerian dealers. Verified IMEI hardware, transparent cosmetic and SIM specifications, step-ladder volume pricing, and Lagos Hub dispatch."
+    />
+    <meta name="theme-color" content="#111318" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MyElectrade" />
+    <meta property="og:url" content="https://myelectrade.com/" />
+    <meta property="og:title" content="MyElectrade | Direct Wholesale Electronics Supply" />
+    <meta
+      property="og:description"
+      content="Direct wholesale consumer electronics supply for Nigerian dealers. Verified IMEI hardware, transparent SIM and battery grades, and Lagos Hub dispatch."
+    />
+    <meta
+      property="og:image"
+      content="https://res.cloudinary.com/s5rgdbp1/image/upload/f_png,h_108,q_auto/v1796838512/myelectrade_logo_light_transparent.png"
+    />
+    <script>
+      (function () {
+        var pref = 'auto';
+        try {
+          var stored = localStorage.getItem('myelectrade_theme');
+          if (stored === 'light' || stored === 'dark' || stored === 'auto') {
+            pref = stored;
+          }
+        } catch (e) {}
+        var isDark =
+          pref === 'dark' ||
+          (pref === 'auto' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var mode = isDark ? 'dark' : 'light';
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.dataset.themePref = pref;
+        document.documentElement.style.colorScheme = mode;
+      })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin.woff2" crossorigin />
+  </head>
+  <body class="bg-bg text-ink antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

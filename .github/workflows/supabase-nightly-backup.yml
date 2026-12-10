@@ -1,0 +1,44 @@
+name: Supabase Nightly PostgreSQL Backup
+
+on:
+  schedule:
+    # Runs daily at 02:30 UTC (03:30 WAT)
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Dump Supabase PostgreSQL via Session Pooler (port 5432)
+        env:
+          SUPABASE_DB_SESSION_URL: ${{ secrets.SUPABASE_DB_SESSION_URL }}
+        run: |
+          DATE=$(date -u +"%Y%m%d_%H%M%S")
+          echo "BACKUP_FILE=myelectrade_${DATE}.dump" >> "$GITHUB_ENV"
+          pg_dump "$SUPABASE_DB_SESSION_URL" --format=custom --no-owner --no-acl --file="myelectrade_${DATE}.dump"
+          ls -lh "myelectrade_${DATE}.dump"
+
+      - name: Encrypt dump artifact with AES-256-CBC
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+            -in "${BACKUP_FILE}" \
+            -out "${BACKUP_FILE}.enc" \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          rm -f "${BACKUP_FILE}"
+
+      - name: Upload encrypted backup artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: ${{ env.BACKUP_FILE }}.enc
+          retention-days: 30

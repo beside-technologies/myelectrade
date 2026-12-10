@@ -1,0 +1,26 @@
+# Private branding, PRD, PDF exports, and raw backup packs (never push to GitHub)
+private_docs/
+*.pdf
+PRD.md
+
+# Local scripts and Python utilities
+*.py
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+
+# Supabase CLI local temp/branch metadata
+supabase/.temp/
+supabase/.branches/
+
+# OS / IDE noise
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,268 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+}
+
+:root {
+  /* MyElectrade Brand Book v1.0 - Strict 2-Color Light Palette */
+  --bg: #FFFFFF;
+  --bg-rgb: 255 255 255;
+  --surface: #FFFFFF;
+  --surface-rgb: 255 255 255;
+  --surface-soft: #F8FAFC;
+  --surface-soft-rgb: 248 250 252;
+  --surface-subtle: #F1F5F9;
+  --surface-subtle-rgb: 241 245 249;
+
+  --ink: #111318;
+  --ink-rgb: 17 19 24;
+  --ink-muted: #475569;
+  --ink-muted-rgb: 71 85 105;
+
+  --border: #E2E8F0;
+  --border-rgb: 226 232 240;
+  --border-strong: #CBD5E1;
+  --border-strong-rgb: 203 213 225;
+
+  --brand: #111318;
+  --brand-rgb: 17 19 24;
+  --brand-hover: #242934;
+  --brand-hover-rgb: 36 41 52;
+  --brand-ink: #FFFFFF;
+  --brand-ink-rgb: 255 255 255;
+
+  --accent: #059669;
+  --accent-rgb: 5 150 105;
+  --accent-hover: #047857;
+  --accent-hover-rgb: 4 120 87;
+  --tint: #ECFDF5;
+  --tint-rgb: 236 253 245;
+  --focus-ring: #059669;
+
+  --inverse-bg: #111318;
+  --inverse-bg-rgb: 17 19 24;
+  --inverse-surface: #181C24;
+  --inverse-surface-rgb: 24 28 36;
+  --inverse-border: #272D3A;
+  --inverse-border-rgb: 39 45 58;
+  --inverse-ink: #F8FAFC;
+  --inverse-ink-rgb: 248 250 252;
+  --inverse-muted: #94A3B8;
+  --inverse-muted-rgb: 148 163 184;
+
+  --status-neutral-bg: #F1F5F9;
+  --status-neutral-ink: #334155;
+  --status-neutral-border: #CBD5E1;
+
+  --status-info-bg: #F0F9FF;
+  --status-info-ink: #075985;
+  --status-info-border: #BAE6FD;
+
+  --status-success-bg: #ECFDF5;
+  --status-success-ink: #065F46;
+  --status-success-border: #A7F3D0;
+
+  --status-warning-bg: #FFFBEB;
+  --status-warning-ink: #92400E;
+  --status-warning-border: #FDE68A;
+
+  --status-danger-bg: #FEF2F2;
+  --status-danger-ink: #991B1B;
+  --status-danger-border: #FECACA;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  /* MyElectrade Brand Book v1.0 - Carbon Black + Signal Emerald Dark Palette */
+  --bg: #0B0D11;
+  --bg-rgb: 11 13 17;
+  --surface: #111318;
+  --surface-rgb: 17 19 24;
+  --surface-soft: #151921;
+  --surface-soft-rgb: 21 25 33;
+  --surface-subtle: #1D222D;
+  --surface-subtle-rgb: 29 34 45;
+
+  --ink: #F8FAFC;
+  --ink-rgb: 248 250 252;
+  --ink-muted: #94A3B8;
+  --ink-muted-rgb: 148 163 184;
+
+  --border: #242A36;
+  --border-rgb: 36 42 54;
+  --border-strong: #374151;
+  --border-strong-rgb: 55 65 81;
+
+  --brand: #10B981;
+  --brand-rgb: 16 185 129;
+  --brand-hover: #059669;
+  --brand-hover-rgb: 5 150 105;
+  --brand-ink: #061A13;
+  --brand-ink-rgb: 6 26 19;
+
+  --accent: #10B981;
+  --accent-rgb: 16 185 129;
+  --accent-hover: #34D399;
+  --accent-hover-rgb: 52 211 153;
+  --tint: #06281E;
+  --tint-rgb: 6 40 30;
+  --focus-ring: #10B981;
+
+  --inverse-bg: #07090C;
+  --inverse-bg-rgb: 7 9 12;
+  --inverse-surface: #111318;
+  --inverse-surface-rgb: 17 19 24;
+  --inverse-border: #1F2530;
+  --inverse-border-rgb: 31 37 48;
+  --inverse-ink: #F8FAFC;
+  --inverse-ink-rgb: 248 250 252;
+  --inverse-muted: #94A3B8;
+  --inverse-muted-rgb: 148 163 184;
+
+  --status-neutral-bg: #1E2430;
+  --status-neutral-ink: #CBD5E1;
+  --status-neutral-border: #334155;
+
+  --status-info-bg: #082F49;
+  --status-info-ink: #7DD3FC;
+  --status-info-border: #0369A1;
+
+  --status-success-bg: #052E1F;
+  --status-success-ink: #6EE7B7;
+  --status-success-border: #047857;
+
+  --status-warning-bg: #451A03;
+  --status-warning-ink: #FCD34D;
+  --status-warning-border: #B45309;
+
+  --status-danger-bg: #450A0A;
+  --status-danger-ink: #FCA5A5;
+  --status-danger-border: #B91C1C;
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shadow-card {
+    box-shadow: 0 1px 2px rgb(17 19 24 / 0.04), 0 1px 3px rgb(17 19 24 / 0.03);
+  }
+
+  :root[data-theme="dark"] .shadow-card {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.18);
+  }
+}
+
+.status-neutral {
+  background-color: var(--status-neutral-bg);
+  color: var(--status-neutral-ink);
+  border-color: var(--status-neutral-border);
+}
+
+.status-info {
+  background-color: var(--status-info-bg);
+  color: var(--status-info-ink);
+  border-color: var(--status-info-border);
+}
+
+.status-success {
+  background-color: var(--status-success-bg);
+  color: var(--status-success-ink);
+  border-color: var(--status-success-border);
+}
+
+.status-warning {
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning-ink);
+  border-color: var(--status-warning-border);
+}
+
+.status-danger {
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--status-danger-border);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #111318 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

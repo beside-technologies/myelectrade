@@ -1,0 +1,7 @@
+name = "myelectrade-cron-maintenance"
+main = "src/index.ts"
+compatibility_date = "2026-01-15"
+
+[triggers]
+# Every 15 minutes: release expired 60-minute stock holds & keep Supabase Free active
+crons = ["*/15 * * * *"]

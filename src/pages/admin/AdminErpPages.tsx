@@ -1,0 +1,10 @@
+export { AdminDashboardPage } from './AdminDashboardPage.tsx';
+export { AdminAccountingAnalyticsPage } from './AdminAccountingAnalyticsPage.tsx';
+export { AdminMarketingPage } from './AdminMarketingPage.tsx';
+export { AdminCatalogFxPage } from './AdminCatalogFxPage.tsx';
+export { AdminProcurementPage } from './AdminProcurementPage.tsx';
+export { AdminWmsPage } from './AdminWmsPage.tsx';
+export { AdminPaymentsNrsPage } from './AdminPaymentsNrsPage.tsx';
+export { AdminCrmWarrantyPage } from './AdminCrmWarrantyPage.tsx';
+export { AdminMessagesPage } from './AdminMessagesPage.tsx';
+export { AdminSecurityRbacPage } from './AdminSecurityRbacPage.tsx';
