@@ -654,7 +654,7 @@ export const AdminSecurityRbacPage: React.FC = () => {
                   className={SELECT_CLASS}
                 >
                   {activeWarehouses.length === 0 ? (
-                    <option value="LAG-HUB-01">Lagos Central Hub</option>
+                    <option value="LAG-HUB-01">Primary Fulfillment Hub</option>
                   ) : (
                     activeWarehouses.map((w) => (
                       <option key={w.id} value={w.code}>

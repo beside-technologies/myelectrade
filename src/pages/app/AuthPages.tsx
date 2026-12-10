@@ -460,7 +460,7 @@ export const OnboardingPage: React.FC = () => {
                 className="font-mono-tabular mt-1.5 w-full rounded-brand border border-line-strong bg-surface-soft px-3.5 py-2.5 text-sm"
               />
               <p className="mt-1 text-[11px] text-ink-muted">
-                Used for Lagos Hub Pickup PIN verification, dispatch calls, and payment confirmation updates.
+                Used for Hub Pickup PIN verification, dispatch calls, and payment confirmation updates.
               </p>
             </div>
 
@@ -531,7 +531,7 @@ export const OnboardingPage: React.FC = () => {
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Ikeja, Abuja, PH"
+                  placeholder="e.g. Abuja, Lagos, Port Harcourt"
                   className="mt-1 w-full rounded-brand border border-line-strong bg-surface-soft px-3.5 py-2.5 text-sm"
                 />
               </div>
@@ -544,7 +544,7 @@ export const OnboardingPage: React.FC = () => {
                   type="text"
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
-                  placeholder="e.g. Lagos, FCT, Rivers"
+                  placeholder="e.g. FCT, Lagos, Rivers"
                   className="mt-1 w-full rounded-brand border border-line-strong bg-surface-soft px-3.5 py-2.5 text-sm"
                 />
               </div>
@@ -595,7 +595,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <h1 className="text-xl font-bold text-ink">Shop &amp; Trading Details (Optional)</h1>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Add your store or stall name to unlock Authorized Lagos Hub Pickup Runners and
+                    Add your store or stall name to unlock Authorized Hub Pickup Runners and
                     higher wholesale hold caps later.
                   </p>
                 </div>
@@ -608,7 +608,7 @@ export const OnboardingPage: React.FC = () => {
                     type="text"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g. Prime Phones Ikeja"
+                    placeholder="e.g. Prime Phones Wholesale"
                     className="mt-1 w-full rounded-brand border border-line-strong bg-surface-soft px-3.5 py-2.5 text-sm"
                   />
                 </div>
@@ -621,7 +621,7 @@ export const OnboardingPage: React.FC = () => {
                     type="text"
                     value={businessAddress}
                     onChange={(e) => setBusinessAddress(e.target.value)}
-                    placeholder="e.g. Suite 14, Pepple Street, Computer Village"
+                    placeholder="e.g. Suite 14, Main Electronics Plaza"
                     className="mt-1 w-full rounded-brand border border-line-strong bg-surface-soft px-3.5 py-2.5 text-sm"
                   />
                 </div>

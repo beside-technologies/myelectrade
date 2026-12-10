@@ -308,7 +308,7 @@ export const ROLE_TEMPLATES: Record<StaffRoleCode, RoleTemplateSpec> = {
     ],
     keyResponsibilities: [
       'Issue and verify 6-digit one-time Pickup PINs when buyers or authorized runners collect at the hub counter',
-      'Log carrier names and waybill numbers for Lagos bonded delivery and interstate park cargo',
+      'Log carrier names and waybill numbers for local hub bonded delivery and interstate park cargo',
       'Mark dispatched shipments as delivered once cargo handover is confirmed',
     ],
     restrictions: [

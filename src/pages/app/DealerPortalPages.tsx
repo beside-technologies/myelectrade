@@ -228,7 +228,8 @@ export const DealerCartCheckoutPage: React.FC = () => {
   const [deliveryMode, setDeliveryMode] = useState<DeliveryRiskMode>('hub_pickup');
   const [selectedPickupHubId, setSelectedPickupHubId] = useState<string>('');
   const [deliveryAddress, setDeliveryAddress] = useState(
-    organization?.business_address || `${profile?.city || 'Lagos'}, ${profile?.state || 'Lagos'}`
+    organization?.business_address ||
+      [profile?.city, profile?.state].filter(Boolean).join(', ')
   );
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -288,7 +289,7 @@ export const DealerCartCheckoutPage: React.FC = () => {
         deliveryMode === 'hub_pickup'
           ? chosenHub
             ? `Hub Pickup: ${chosenHub.name} (${chosenHub.city}, ${chosenHub.state})`
-            : 'Hub Pickup: Lagos Central Hub'
+            : 'Hub Pickup: Primary Fulfillment Hub'
           : deliveryAddress;
 
       const { data, error: rpcErr } = await supabase.rpc('create_wholesale_order', {
@@ -429,8 +430,8 @@ export const DealerCartCheckoutPage: React.FC = () => {
                   },
                   {
                     value: 'lagos_bonded_delivery',
-                    title: 'Lagos Bonded Dispatch (NGN 5,000)',
-                    desc: 'Same-day or next-business-day delivery within Lagos.',
+                    title: 'Local Hub Bonded Dispatch (NGN 5,000)',
+                    desc: 'Same-day or next-business-day local courier delivery within your chosen hub city.',
                   },
                   {
                     value: 'interstate_buyer_risk',
@@ -1117,7 +1118,7 @@ export const DealerOrderDetailPage: React.FC = () => {
                   {activePin && (
                     <div className="mt-3 rounded-lg border border-accent/40 bg-tint p-4">
                       <div className="text-xs font-semibold text-accent">
-                        One-Time Lagos Hub Pickup PIN (Share only with your authorized runner)
+                        One-Time Hub Pickup PIN (Share only with your authorized runner)
                       </div>
                       <div className="mt-1 font-mono-tabular text-2xl font-bold tracking-[0.25em] text-ink">
                         {activePin}
@@ -1251,7 +1252,7 @@ export const DealerWarrantyPage: React.FC = () => {
     if (error) {
       setStatusErr(error.message);
     } else {
-      setStatusMsg('Warranty claim submitted to our Lagos inspection team.');
+      setStatusMsg('Warranty claim submitted to our QA inspection team.');
       setIssue('');
       setSelectedUnitId('');
       await refetch();
@@ -1739,7 +1740,7 @@ export const DealerAccountPage: React.FC = () => {
               type="text"
               value={editCity}
               onChange={(e) => setEditCity(e.target.value)}
-              placeholder="e.g., Ikeja"
+              placeholder="Enter city"
               className={INPUT_CLASS}
             />
           </div>
@@ -1749,7 +1750,7 @@ export const DealerAccountPage: React.FC = () => {
               type="text"
               value={editState}
               onChange={(e) => setEditState(e.target.value)}
-              placeholder="e.g., Lagos"
+              placeholder="Enter state"
               className={INPUT_CLASS}
             />
           </div>
@@ -1766,7 +1767,7 @@ export const DealerAccountPage: React.FC = () => {
                     setOrgLegalName(e.target.value);
                     setKybBusinessNameInput(e.target.value);
                   }}
-                  placeholder="e.g., Prime Phones Ikeja"
+                  placeholder="e.g., Prime Phones Wholesale"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -1786,7 +1787,7 @@ export const DealerAccountPage: React.FC = () => {
                   type="text"
                   value={orgAddress}
                   onChange={(e) => setOrgAddress(e.target.value)}
-                  placeholder="e.g., Suite 14, Pepple Street, Computer Village, Ikeja"
+                  placeholder="Enter shop or plaza street address"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -1969,7 +1970,7 @@ export const DealerAccountPage: React.FC = () => {
           title={
             editAccountType === 'corporate'
               ? 'Authorized Procurement Pickup Representatives'
-              : 'Authorized Lagos Hub Pickup Runners'
+              : 'Authorized Hub Pickup Runners'
           }
           description="Only listed representatives with your one-time 6-digit PIN can collect packed orders."
         >

@@ -40,7 +40,7 @@ export const PublicLayout: React.FC = () => {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-xs sm:px-6">
           <div className="flex items-center gap-2 text-inverse-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            <span>Lagos Central Hub · Same-Day Pickup &amp; Nationwide Cargo · Direct Bank Transfer</span>
+            <span>Verified Fulfillment Hubs · Same-Day Pickup &amp; Nationwide Cargo · Direct Bank Transfer</span>
           </div>
           <div className="hidden items-center gap-5 sm:flex">
             <Link to="/verify" className="text-inverse-muted transition-colors hover:text-inverse-ink">
@@ -231,7 +231,7 @@ export const PublicLayout: React.FC = () => {
             <BrandLogo tone="dark" className="h-7 w-auto" />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-inverse-muted">
               Direct wholesale smartphones, laptops, tablets, and accessories supplied from our
-              Lagos distribution hub. Clear grading, verified IMEI records, and direct corporate bank
+              verified fulfillment hubs. Clear grading, verified IMEI records, and direct corporate bank
               settlement with zero card fees.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-inverse-border bg-inverse-surface px-3.5 py-2 text-xs text-inverse-muted">
@@ -298,7 +298,7 @@ export const PublicLayout: React.FC = () => {
         </div>
         <div className="border-t border-inverse-border">
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 py-5 text-xs text-inverse-muted sm:flex-row sm:items-center sm:px-6">
-            <span>MyElectrade Wholesale Electronics, Lagos, Nigeria.</span>
+            <span>MyElectrade Wholesale Electronics, Nigeria.</span>
             <span>Official VAT invoicing and verified serial tracking on every order.</span>
           </div>
         </div>

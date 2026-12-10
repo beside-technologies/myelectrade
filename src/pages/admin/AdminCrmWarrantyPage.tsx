@@ -425,7 +425,7 @@ export const AdminCrmWarrantyPage: React.FC = () => {
     const resolutionNotes =
       nextStatus === 'rejected_with_reason'
         ? 'Failed 5-criteria untampered / Activation Lock check'
-        : 'Passed 5-criteria Lagos Hub QA inspection';
+        : 'Passed 5-criteria Hub QA inspection';
     const { error } = await supabase
       .from('warranty_claims')
       .update({

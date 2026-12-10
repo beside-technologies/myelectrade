@@ -21,7 +21,7 @@ export function buildWhatsAppCartMessage(opts: {
     `VAT (${opts.summary.vatRateBps === 750 ? '7.5%' : 'Exempt'}): ${formatNairaFromKobo(opts.summary.vatKobo)}`,
     `Estimated Total: ${formatNairaFromKobo(opts.summary.grandTotalKobo)}`,
     '',
-    'Note: Pro-forma summary does not lock Lagos Hub inventory until formal order placement.',
+    'Note: Pro-forma summary does not lock hub inventory until formal order placement.',
   ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''));
 
   return lines.join('\n');
@@ -41,7 +41,7 @@ export function buildAdminWhatsAppBroadcast(opts: {
   }>;
 }): string {
   const header = [
-    `MyElectrade Lagos Hub Daily Wholesale Price List (${opts.dateLabel})`,
+    `MyElectrade Daily Wholesale Price List (${opts.dateLabel})`,
     '40-Point QA Verified | Factory Unlocked Standard | Direct Corporate Bank Transfer',
     '',
   ];
@@ -105,7 +105,7 @@ export function openPrintableProFormaInvoice(opts: {
       <div class="top">
         <div>
           <div class="brand">My<span>Electrade</span></div>
-          <div style="font-size:12px;color:#475569;margin-top:4px;">Direct Wholesale Consumer Electronics Supply, Lagos Central Hub</div>
+          <div style="font-size:12px;color:#475569;margin-top:4px;">Direct Wholesale Consumer Electronics Supply</div>
         </div>
         <div class="meta">
           <div style="font-weight:700;font-size:14px;color:#111318;">PRO-FORMA INVOICE (NON-LOCKING)</div>

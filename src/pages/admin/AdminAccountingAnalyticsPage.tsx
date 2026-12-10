@@ -1137,7 +1137,7 @@ export const AdminAccountingAnalyticsPage: React.FC = () => {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label className={LABEL_CLASS}>Vendor / Payee Name</label>
-                    <input type="text" required value={expVendor} onChange={(e) => setExpVendor(e.target.value)} placeholder="Ikeja Plaza Properties Ltd" className={INPUT_CLASS} />
+                    <input type="text" required value={expVendor} onChange={(e) => setExpVendor(e.target.value)} placeholder="Prime Commercial Properties Ltd" className={INPUT_CLASS} />
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>Vendor TIN</label>

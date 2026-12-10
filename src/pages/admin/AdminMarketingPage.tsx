@@ -534,7 +534,7 @@ export const AdminMarketingPage: React.FC = () => {
                       required
                       value={campSubject}
                       onChange={(e) => setCampSubject(e.target.value)}
-                      placeholder="Fresh Lot Cleared: 120x iPhone 15 Pro Max 256GB Ready at Lagos Hub"
+                      placeholder="Fresh Lot Cleared: 120x iPhone 15 Pro Max 256GB Ready for Dispatch"
                       className={INPUT_CLASS}
                     />
                   </div>

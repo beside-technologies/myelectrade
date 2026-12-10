@@ -151,7 +151,7 @@ export const VerifyDevicePage: React.FC = () => {
                 <div>
                   <div className="font-bold">No matching dispatched record found</div>
                   <p className="mt-1 text-xs text-ink-muted">
-                    This identifier is not listed among dispatched MyElectrade Lagos Hub inventory.
+                    This identifier is not listed among dispatched MyElectrade hub inventory.
                     Confirm all 15 digits (dial *#06# on phones) or contact your dealer.
                   </p>
                 </div>

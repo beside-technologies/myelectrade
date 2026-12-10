@@ -76,8 +76,8 @@ const TRADE_STEPS = [
   },
   {
     step: '03',
-    title: 'Collect or Ship in Lagos',
-    detail: 'Pick up at Lagos Hub with a one-time 6-digit PIN or dispatch nationwide with an itemized IMEI manifest.',
+    title: 'Collect or Ship Nationwide',
+    detail: 'Pick up at your chosen fulfillment hub with a one-time 6-digit PIN or dispatch nationwide with an itemized IMEI manifest.',
     Icon: ScanBarcode,
   },
 ];
@@ -96,7 +96,7 @@ const FAQ_ITEMS = [
     a: 'Your buyer can check device authenticity anytime on /verify using the 15-digit IMEI without seeing your wholesale price. Claims are covered within the grade window when the warranty seal is intact, there is no physical or liquid damage, and Activation Lock is off.',
   },
   {
-    q: 'How does Lagos Hub pickup protect me from runner fraud?',
+    q: 'How does Hub Pickup protect me from runner fraud?',
     a: 'Once packed, a one-time 6-digit Pickup PIN appears privately in your account. Share that PIN only with your authorized runner so our hub can verify release.',
   },
 ];
@@ -173,7 +173,7 @@ export const HomePage: React.FC = () => {
             <div className="relative z-10 max-w-xl lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-medium text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                <span>Direct Lagos Hub Wholesale Stock</span>
+                <span>Direct Multi-Hub Wholesale Stock</span>
               </div>
 
               <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-5xl">
@@ -238,7 +238,7 @@ export const HomePage: React.FC = () => {
             <div>
               <h2 className="text-xl font-bold text-ink sm:text-2xl">Shop by Category</h2>
               <p className="mt-1 text-sm text-ink-muted">
-                Browse live Lagos Hub inventory across core wholesale hardware lines.
+                Browse live fulfillment hub inventory across core wholesale hardware lines.
               </p>
             </div>
             <Link to="/catalog" className="hidden items-center gap-1 text-sm font-medium text-accent hover:underline sm:inline-flex">
@@ -318,7 +318,7 @@ export const HomePage: React.FC = () => {
                   <h3 className="text-lg font-semibold text-ink">
                     {isStaff
                       ? 'Your storefront is ready for its first live product'
-                      : 'Fresh Lagos Hub inventory is being checked in'}
+                      : 'Fresh wholesale hub inventory is being checked in'}
                   </h3>
                   <p className="mt-1.5 text-sm text-ink-muted">
                     {isStaff

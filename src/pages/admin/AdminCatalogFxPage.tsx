@@ -98,7 +98,7 @@ export const AdminCatalogFxPage: React.FC = () => {
 
   // Master FX State
   const [newFxNaira, setNewFxNaira] = useState('1600');
-  const [fxReason, setFxReason] = useState('Daily Lagos market FX refresh');
+  const [fxReason, setFxReason] = useState('Daily market FX refresh');
   const [ownerConfirmShift, setOwnerConfirmShift] = useState(false);
   const [committingFx, setCommittingFx] = useState(false);
 
@@ -732,7 +732,7 @@ export const AdminCatalogFxPage: React.FC = () => {
                   className={SELECT_CLASS}
                 >
                   <option value="studio_cover">Main Cover Photo</option>
-                  <option value="hub_tray_photo">Lagos Hub Tray Photo</option>
+                  <option value="hub_tray_photo">Hub Tray Photo</option>
                   <option value="diagnostic_screenshot">QA Diagnostic Screenshot</option>
                 </select>
               </div>

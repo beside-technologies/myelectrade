@@ -150,7 +150,7 @@ export const CatalogPage: React.FC = () => {
                 : CATEGORIES.find((c) => c.value === category)?.label || 'Store'}
             </h1>
             <p className="mt-1.5 text-sm text-ink-muted">
-              Live Lagos Central Hub inventory. Select any model to choose storage, color, grade, and bulk quantity.
+              Live wholesale hub inventory. Select any model to choose storage, color, grade, and bulk quantity.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
@@ -287,7 +287,7 @@ export const CatalogPage: React.FC = () => {
               <StateBlock
                 mode="empty"
                 title="Store inventory is loading soon"
-                description="Fresh wholesale stock is published directly from our Lagos Hub inventory desk."
+                description="Fresh wholesale stock is published directly from our fulfillment hub inventory desk."
               />
             ) : isLoading ? (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -321,7 +321,7 @@ export const CatalogPage: React.FC = () => {
                   products.length === 0
                     ? isStaff
                       ? 'Add your first smartphone, laptop, tablet, or accessory in Admin Console to make it live in the store immediately.'
-                      : 'Our next wholesale container lot is being checked in at Lagos Hub. Sign in to message our desk for priority allocation.'
+                      : 'Our next wholesale container lot is being checked in at our fulfillment hub. Sign in to message our desk for priority allocation.'
                     : 'Try clearing one of your filters to see more available wholesale lots.'
                 }
                 action={

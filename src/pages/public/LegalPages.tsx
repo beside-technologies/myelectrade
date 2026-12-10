@@ -25,7 +25,7 @@ export const WarrantyPolicyPage: React.FC = () => (
     <section className="space-y-2">
       <h2 className="text-base font-bold text-ink">1. Standard Coverage Windows by Grade</h2>
       <p>
-        Coverage begins on the original Lagos Central Hub dispatch date recorded on the dealer IMEI
+        Coverage begins on the original fulfillment hub dispatch date recorded on the dealer IMEI
         manifest: Grade A+ (90 days), Grade A (60 days), Grade B (30 days), and Brand New Sealed
         (OEM warranty plus DOA intake verification). Grade D (As-Is / Parts-Only Clearance) units
         are explicitly sold without warranty.
@@ -77,7 +77,7 @@ export const TermsPage: React.FC = () => (
     <section className="space-y-2">
       <h2 className="text-base font-bold text-ink">3. Delivery Risk &amp; Unboxing Evidence</h2>
       <p>
-        Every order explicitly records buyer selection across Lagos Hub PIN-verified pickup, Lagos
+        Every order explicitly records buyer selection across PIN-verified hub pickup, local city
         bonded delivery, interstate buyer-risk cargo, or insured interstate cargo. Interstate
         transit discrepancy claims require a continuous unedited unboxing video showing the sealed
         carton and shipping label prior to opening.

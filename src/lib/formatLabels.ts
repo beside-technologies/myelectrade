@@ -20,9 +20,9 @@ export function formatOrderStatus(status: string): string {
 
 export function formatDeliveryMode(mode: string): string {
   const map: Record<string, string> = {
-    hub_pickup: 'Lagos Hub Pickup',
-    lagos_bonded_delivery: 'Lagos Delivery',
-    lagos_dispatch: 'Lagos Dispatch',
+    hub_pickup: 'Verified Hub Pickup',
+    lagos_bonded_delivery: 'Local Hub Bonded Delivery',
+    lagos_dispatch: 'Local Hub Dispatch',
     interstate_buyer_risk: 'Interstate Cargo (Standard)',
     interstate_insured: 'Interstate Cargo (Insured)',
     interstate_cargo: 'Interstate Cargo',
