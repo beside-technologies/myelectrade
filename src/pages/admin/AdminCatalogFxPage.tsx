@@ -95,6 +95,10 @@ export const AdminCatalogFxPage: React.FC = () => {
   const [mediaRole, setMediaRole] = useState<'studio_cover' | 'hub_tray_photo' | 'diagnostic_screenshot'>('studio_cover');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [videoProductId, setVideoProductId] = useState('');
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [editVideoUrl, setEditVideoUrl] = useState('');
+  const [savingVideo, setSavingVideo] = useState(false);
 
   // Master FX State
   const [newFxNaira, setNewFxNaira] = useState('1600');
@@ -437,6 +441,46 @@ export const AdminCatalogFxPage: React.FC = () => {
     }
   };
 
+  const handleSaveProductVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!videoProductId) {
+      setFeedback('Select a product first.');
+      return;
+    }
+    if (!videoFile && !editVideoUrl.trim()) {
+      setFeedback('Upload a video file (MP4/MOV/WebM up to 50 MB) or paste a video link.');
+      return;
+    }
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    setSavingVideo(true);
+    setFeedback(null);
+    try {
+      let finalUrl = editVideoUrl.trim();
+      if (videoFile) {
+        const asset = await uploadSignedCloudinaryAsset({
+          purpose: 'product_media',
+          recordId: videoProductId,
+          file: videoFile,
+        });
+        finalUrl = asset.secureUrl;
+      }
+      const { error } = await supabase
+        .from('products')
+        .update({ walkaround_video_url: finalUrl, updated_at: new Date().toISOString() })
+        .eq('id', videoProductId);
+      if (error) throw new Error(error.message);
+      setVideoFile(null);
+      setEditVideoUrl('');
+      setFeedback('Product walkaround video saved and live on the storefront.');
+      await queryClient.invalidateQueries({ queryKey: ['admin-catalog-fx'] });
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Unable to save product video.');
+    } finally {
+      setSavingVideo(false);
+    }
+  };
+
   const handleCommitFx = async () => {
     const supabase = getSupabaseClient();
     if (!supabase || !dryRun) return;
@@ -505,7 +549,7 @@ export const AdminCatalogFxPage: React.FC = () => {
           ...(hasPermission('catalog:product:write')
             ? [
                 { id: 'create', label: 'Add Product & SKU' },
-                { id: 'media', label: 'Product Photos' },
+                { id: 'media', label: 'Photos & Videos' },
               ]
             : []),
           ...(hasPermission('catalog:fx:read') || hasPermission('catalog:pricing:write')
@@ -703,17 +747,70 @@ export const AdminCatalogFxPage: React.FC = () => {
         </div>
       )}
 
-      {/* Product Photo Uploader */}
+      {/* Product Photo & Video Uploader */}
       {activeTab === 'media' && hasPermission('catalog:product:write') && (
-        <SectionCard title="Upload Product Photos" description="Images are automatically optimized for fast loading.">
-          <form onSubmit={handleUploadMedia} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <SectionCard title="Upload Product Photos" description="Images are automatically compressed to WebP for fast storefront loading.">
+            <form onSubmit={handleUploadMedia} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={LABEL_CLASS}>Product</label>
+                  <select
+                    required
+                    value={mediaProductId}
+                    onChange={(e) => setMediaProductId(e.target.value)}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="">Select Product</option>
+                    {(data?.products ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.brand} {p.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Photo Type</label>
+                  <select
+                    value={mediaRole}
+                    onChange={(e) => setMediaRole(e.target.value as 'studio_cover' | 'hub_tray_photo' | 'diagnostic_screenshot')}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="studio_cover">Main Cover Photo</option>
+                    <option value="hub_tray_photo">Hub Tray Photo</option>
+                    <option value="diagnostic_screenshot">QA Diagnostic Screenshot</option>
+                  </select>
+                </div>
+              </div>
+              <FileUploadField
+                id="catalog-media-upload"
+                label="Product Image"
+                hint="JPG, PNG, or WebP"
+                accept="image/jpeg,image/png,image/webp"
+                file={mediaFile}
+                onChange={setMediaFile}
+                compact
+              />
+              <div className="flex justify-end">
+                <Button type="submit" loading={uploadingMedia}>
+                  <Upload className="h-4 w-4" />
+                  <span>Upload Photo</span>
+                </Button>
+              </div>
+            </form>
+          </SectionCard>
+
+          <SectionCard
+            title="Product Walkaround Video"
+            description="Upload a direct MP4/MOV/WebM clip (up to 50 MB) or paste an unlisted YouTube link."
+          >
+            <form onSubmit={handleSaveProductVideo} className="space-y-4">
               <div>
                 <label className={LABEL_CLASS}>Product</label>
                 <select
                   required
-                  value={mediaProductId}
-                  onChange={(e) => setMediaProductId(e.target.value)}
+                  value={videoProductId}
+                  onChange={(e) => setVideoProductId(e.target.value)}
                   className={SELECT_CLASS}
                 >
                   <option value="">Select Product</option>
@@ -724,36 +821,34 @@ export const AdminCatalogFxPage: React.FC = () => {
                   ))}
                 </select>
               </div>
+              <FileUploadField
+                id="catalog-video-upload"
+                label="Upload Video File (Optional)"
+                hint="MP4, MOV, or WebM up to 50 MB"
+                accept="video/mp4,video/quicktime,video/webm"
+                file={videoFile}
+                onChange={setVideoFile}
+                compact
+              />
               <div>
-                <label className={LABEL_CLASS}>Photo Type</label>
-                <select
-                  value={mediaRole}
-                  onChange={(e) => setMediaRole(e.target.value as 'studio_cover' | 'hub_tray_photo' | 'diagnostic_screenshot')}
-                  className={SELECT_CLASS}
-                >
-                  <option value="studio_cover">Main Cover Photo</option>
-                  <option value="hub_tray_photo">Hub Tray Photo</option>
-                  <option value="diagnostic_screenshot">QA Diagnostic Screenshot</option>
-                </select>
+                <label className={LABEL_CLASS}>Or Paste Video URL (YouTube / Direct MP4)</label>
+                <input
+                  type="url"
+                  value={editVideoUrl}
+                  onChange={(e) => setEditVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className={INPUT_CLASS}
+                />
               </div>
-            </div>
-            <FileUploadField
-              id="catalog-media-upload"
-              label="Product Image"
-              hint="JPG, PNG, or WebP"
-              accept="image/jpeg,image/png,image/webp"
-              file={mediaFile}
-              onChange={setMediaFile}
-              compact
-            />
-            <div className="flex justify-end">
-              <Button type="submit" loading={uploadingMedia}>
-                <Upload className="h-4 w-4" />
-                <span>Upload Photo</span>
-              </Button>
-            </div>
-          </form>
-        </SectionCard>
+              <div className="flex justify-end">
+                <Button type="submit" loading={savingVideo}>
+                  <Upload className="h-4 w-4" />
+                  <span>Save Product Video</span>
+                </Button>
+              </div>
+            </form>
+          </SectionCard>
+        </div>
       )}
 
       {/* Guarded Master FX Rate Commit Engine */}

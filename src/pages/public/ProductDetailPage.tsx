@@ -7,6 +7,7 @@ import {
   FileDown,
   MessageSquareShare,
   Minus,
+  PlayCircle,
   Plus,
   ShieldCheck,
   ShoppingCart,
@@ -45,12 +46,38 @@ const CATEGORY_STUDIO_PHOTO: Record<string, string> = {
   accessories: '/store/cat-accessories.jpg',
 };
 
+function parseWalkaroundVideo(rawUrl: string | null | undefined):
+  | { kind: 'youtube'; embedUrl: string }
+  | { kind: 'direct'; src: string }
+  | { kind: 'external'; href: string }
+  | null {
+  const url = (rawUrl ?? '').trim();
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+
+  const ytMatch = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  if (ytMatch) {
+    return { kind: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}` };
+  }
+
+  if (
+    /\/video\/upload\//i.test(url) ||
+    /\.(mp4|webm|mov)(\?.*)?$/i.test(url)
+  ) {
+    return { kind: 'direct', src: url };
+  }
+
+  return { kind: 'external', href: url };
+}
+
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const { getVariantQty, setVariantQuantity } = useCart();
 
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [selectedGrade, setSelectedGrade] = useState<string>('all');
   const [selectedSim, setSelectedSim] = useState<string>('all');
   const [waitlistQty, setWaitlistQty] = useState(5);
@@ -206,6 +233,13 @@ export const ProductDetailPage: React.FC = () => {
   }
 
   const totalLiveStock = activeVariants.reduce((sum, v) => sum + v.available_qty, 0);
+  const mediaList = product.product_media ?? [];
+  const mainPhotoUrl =
+    mediaList[activePhotoIndex]?.cloudinary_url ||
+    mediaList[0]?.cloudinary_url ||
+    CATEGORY_STUDIO_PHOTO[product.category] ||
+    '/store/cat-smartphones.jpg';
+  const walkaroundVideo = parseWalkaroundVideo(product.walkaround_video_url);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -219,28 +253,72 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* Product Header */}
       <div className="mt-5 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+        <div className="space-y-3 lg:col-span-5">
           <div className="overflow-hidden rounded-xl border border-line bg-surface-soft">
             <img
-              src={
-                product.product_media?.[0]?.cloudinary_url ||
-                CATEGORY_STUDIO_PHOTO[product.category] ||
-                '/store/cat-smartphones.jpg'
-              }
+              src={mainPhotoUrl}
               alt={product.title}
               className="aspect-[4/3] w-full object-cover"
             />
           </div>
-          {product.product_media && product.product_media.length > 1 && (
-            <div className="mt-3 grid grid-cols-4 gap-2">
-              {product.product_media.slice(0, 4).map((media) => (
-                <img
+          {mediaList.length > 1 && (
+            <div className="grid grid-cols-4 gap-2">
+              {mediaList.slice(0, 8).map((media, idx) => (
+                <button
                   key={media.id}
-                  src={media.cloudinary_url}
-                  alt={media.media_role}
-                  className="aspect-square w-full rounded-md border border-line object-cover"
-                />
+                  type="button"
+                  onClick={() => setActivePhotoIndex(idx)}
+                  className={`overflow-hidden rounded-md border transition-colors ${
+                    activePhotoIndex === idx
+                      ? 'border-accent ring-2 ring-accent/30'
+                      : 'border-line hover:border-line-strong'
+                  }`}
+                >
+                  <img
+                    src={media.cloudinary_url}
+                    alt={`${product.title} view ${idx + 1}`}
+                    className="aspect-square w-full object-cover"
+                  />
+                </button>
               ))}
+            </div>
+          )}
+
+          {walkaroundVideo && (
+            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="flex items-center gap-2 border-b border-line bg-surface-soft px-3.5 py-2 text-xs font-semibold text-ink">
+                <PlayCircle className="h-4 w-4 text-accent" />
+                <span>Product Walkaround Video</span>
+              </div>
+              {walkaroundVideo.kind === 'youtube' ? (
+                <iframe
+                  src={walkaroundVideo.embedUrl}
+                  title={`${product.title} walkaround video`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="aspect-video w-full border-0"
+                />
+              ) : walkaroundVideo.kind === 'direct' ? (
+                <video
+                  src={walkaroundVideo.src}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-video w-full bg-black"
+                />
+              ) : (
+                <div className="p-3.5">
+                  <a
+                    href={walkaroundVideo.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+                  >
+                    <PlayCircle className="h-4 w-4" />
+                    <span>Open Hardware Walkaround Video</span>
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </div>

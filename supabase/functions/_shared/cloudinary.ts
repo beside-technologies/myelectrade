@@ -36,9 +36,10 @@ const VIDEO_MIMES = ['video/mp4', 'video/quicktime', 'video/webm'] as const;
 export const UPLOAD_PURPOSE_POLICIES: Record<UploadPurpose, PurposePolicy> = {
   product_media: {
     maxBytes: 2 * 1024 * 1024, // Admin browser compresses catalog images to WebP (~100 KB) before upload
+    videoMaxBytes: 50 * 1024 * 1024, // Direct product walkaround videos (MP4/MOV/WebM up to 50 MB)
     deliveryType: 'upload',
-    allowedMimeTypes: [...IMAGE_MIMES],
-    allowedFormats: ['webp', 'jpg', 'jpeg', 'png'],
+    allowedMimeTypes: [...IMAGE_MIMES, ...VIDEO_MIMES],
+    allowedFormats: ['webp', 'jpg', 'jpeg', 'png', 'mp4', 'mov', 'webm'],
     requiredStaffPermission: 'catalog:product:write',
   },
   payment_proof: {

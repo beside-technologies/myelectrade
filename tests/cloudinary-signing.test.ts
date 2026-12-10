@@ -23,6 +23,22 @@ describe('Cloudinary signed upload & private download security', () => {
     });
     expect(oversizedCatalog.ok).toBe(false);
 
+    const okProductVideo = validateUploadRequest({
+      purpose: 'product_media',
+      mimeType: 'video/mp4',
+      byteSize: 45 * 1024 * 1024,
+      filename: 'iphone-walkaround.mp4',
+    });
+    expect(okProductVideo.ok).toBe(true);
+
+    const oversizedProductVideo = validateUploadRequest({
+      purpose: 'product_media',
+      mimeType: 'video/mp4',
+      byteSize: 51 * 1024 * 1024,
+      filename: 'too-big-walkaround.mp4',
+    });
+    expect(oversizedProductVideo.ok).toBe(false);
+
     const badExt = validateUploadRequest({
       purpose: 'payment_proof',
       mimeType: 'application/javascript',
