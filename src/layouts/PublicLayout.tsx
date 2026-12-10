@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
-import { Menu, Search, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
+import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { BrandLogo } from '../components/ui/BrandLogo.tsx';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher.tsx';
 import { Button } from '../components/ui/Button.tsx';
@@ -35,19 +35,18 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
-      {/* Subtle Store Announcement Bar */}
+      {/* Top Utility Bar */}
       <div className="border-b border-inverse-border bg-inverse-bg text-inverse-ink">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-xs sm:px-6">
-          <div className="flex items-center gap-2 text-inverse-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            <span>Verified Fulfillment Hubs · Same-Day Pickup &amp; Nationwide Cargo · Direct Bank Transfer</span>
-          </div>
+          <span className="text-inverse-muted">
+            Wholesale electronics across Nigeria. Same-day pickup and nationwide delivery.
+          </span>
           <div className="hidden items-center gap-5 sm:flex">
             <Link to="/verify" className="text-inverse-muted transition-colors hover:text-inverse-ink">
-              Verify IMEI
+              Check IMEI
             </Link>
             <Link to="/warranty-policy" className="text-inverse-muted transition-colors hover:text-inverse-ink">
-              Warranty Policy
+              Warranty
             </Link>
           </div>
         </div>
@@ -107,7 +106,7 @@ export const PublicLayout: React.FC = () => {
               <ShoppingBag className="h-4 w-4" />
               <span>
                 {summary.totalUnits > 0
-                  ? `${summary.totalUnits} · ${formatNairaFromKobo(summary.subtotalKobo)}`
+                  ? `${summary.totalUnits} (${formatNairaFromKobo(summary.subtotalKobo)})`
                   : 'Cart'}
               </span>
             </button>
@@ -157,13 +156,12 @@ export const PublicLayout: React.FC = () => {
             <NavLink
               to="/verify"
               className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 py-2.5 text-xs font-medium transition-colors ${
+                `py-2.5 text-xs font-medium transition-colors ${
                   isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
                 }`
               }
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
-              <span>Check Device IMEI</span>
+              Check Device IMEI
             </NavLink>
           </div>
         </div>
@@ -230,14 +228,10 @@ export const PublicLayout: React.FC = () => {
           <div className="md:col-span-2">
             <BrandLogo tone="dark" className="h-7 w-auto" />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-inverse-muted">
-              Direct wholesale smartphones, laptops, tablets, and accessories supplied from our
-              verified fulfillment hubs. Clear grading, verified IMEI records, and direct corporate bank
-              settlement with zero card fees.
+              Wholesale smartphones, laptops, tablets, and accessories for resellers and businesses
+              across Nigeria. Tested devices, clear condition grades, and direct bank transfer with
+              no card fees.
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-inverse-border bg-inverse-surface px-3.5 py-2 text-xs text-inverse-muted">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
-              <span>Every device ships with a tamper-evident warranty seal and public IMEI check.</span>
-            </div>
           </div>
 
           <div>
@@ -298,8 +292,8 @@ export const PublicLayout: React.FC = () => {
         </div>
         <div className="border-t border-inverse-border">
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 py-5 text-xs text-inverse-muted sm:flex-row sm:items-center sm:px-6">
-            <span>MyElectrade Wholesale Electronics, Nigeria.</span>
-            <span>Official VAT invoicing and verified serial tracking on every order.</span>
+            <span>MyElectrade Nigeria</span>
+            <span>Tested devices with serial tracking and official invoices on every order.</span>
           </div>
         </div>
       </footer>
