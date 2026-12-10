@@ -24,7 +24,11 @@ export default {
 
     if (!response.ok) {
       const text = await response.text();
+      console.error(JSON.stringify({ event: 'hold_cleanup_failed', status: response.status, detail: text }));
       throw new Error(`Hold cleanup RPC failed (${response.status}): ${text}`);
     }
+
+    const result = await response.json().catch(() => ({}));
+    console.log(JSON.stringify({ event: 'hold_cleanup_ok', result }));
   },
 };
