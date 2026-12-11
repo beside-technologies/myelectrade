@@ -8,3 +8,4 @@ export { AdminPaymentsNrsPage } from './AdminPaymentsNrsPage.tsx';
 export { AdminCrmWarrantyPage } from './AdminCrmWarrantyPage.tsx';
 export { AdminMessagesPage } from './AdminMessagesPage.tsx';
 export { AdminSecurityRbacPage } from './AdminSecurityRbacPage.tsx';
+export { AdminGuidePage } from './AdminGuidePage.tsx';

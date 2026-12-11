@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
+  BookOpen,
   Boxes,
   Building2,
   ClipboardList,
@@ -55,6 +56,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { to: '/admin/crm', label: 'Clients, KYB & Warranty', anyPermissions: ['crm:dealer:read', 'qa:rma:review'], Icon: Users },
   { to: '/admin/messages', label: 'Support Inbox', anyPermissions: ['crm:support:reply', 'crm:dealer:read', 'orders:order:read'], Icon: MessageSquare },
   { to: '/admin/security', label: 'Staff & Settings', anyPermissions: ['security:audit:read', 'security:rbac:read', 'security:rbac:manage'], Icon: ShieldCheck },
+  { to: '/admin/guide', label: 'Role & ERP Guide', Icon: BookOpen },
 ];
 
 export const AdminLayout: React.FC = () => {

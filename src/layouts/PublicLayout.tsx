@@ -42,6 +42,9 @@ export const PublicLayout: React.FC = () => {
             Wholesale electronics across Nigeria. Same-day pickup and nationwide delivery.
           </span>
           <div className="hidden items-center gap-5 sm:flex">
+            <Link to="/guide" className="text-inverse-muted transition-colors hover:text-inverse-ink">
+              Interactive Guide
+            </Link>
             <Link to="/verify" className="text-inverse-muted transition-colors hover:text-inverse-ink">
               Check IMEI
             </Link>
@@ -153,16 +156,28 @@ export const PublicLayout: React.FC = () => {
                 </Link>
               ))}
             </nav>
-            <NavLink
-              to="/verify"
-              className={({ isActive }) =>
-                `py-2.5 text-xs font-medium transition-colors ${
-                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
-                }`
-              }
-            >
-              Check Device IMEI
-            </NavLink>
+            <div className="flex items-center gap-5">
+              <NavLink
+                to="/guide"
+                className={({ isActive }) =>
+                  `py-2.5 text-xs font-medium transition-colors ${
+                    isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  }`
+                }
+              >
+                How to Order Guide
+              </NavLink>
+              <NavLink
+                to="/verify"
+                className={({ isActive }) =>
+                  `py-2.5 text-xs font-medium transition-colors ${
+                    isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  }`
+                }
+              >
+                Check Device IMEI
+              </NavLink>
+            </div>
           </div>
         </div>
 
@@ -196,6 +211,13 @@ export const PublicLayout: React.FC = () => {
                 className="rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm font-medium text-ink"
               >
                 Verify IMEI
+              </Link>
+              <Link
+                to="/guide"
+                onClick={() => setMenuOpen(false)}
+                className="col-span-2 rounded-lg border border-accent/30 bg-tint px-3 py-2 text-center text-sm font-semibold text-accent"
+              >
+                Interactive Buyer Guide
               </Link>
             </nav>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
@@ -267,6 +289,11 @@ export const PublicLayout: React.FC = () => {
               Account &amp; Policies
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-inverse-muted">
+              <li>
+                <Link to="/guide" className="hover:text-inverse-ink">
+                  Interactive Buyer Guide
+                </Link>
+              </li>
               <li>
                 <Link to="/verify" className="hover:text-inverse-ink">
                   Verify Device IMEI

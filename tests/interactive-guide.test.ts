@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { detectDeviceKind, getDeviceMetadata } from '../src/lib/deviceDetect.ts';
+import { ORDERED_ROLE_CODES, ROLE_TEMPLATES } from '../src/lib/rbac.ts';
+
+const ROOT = process.cwd();
+
+describe('Interactive Guide Device Detection & 11-Role Coverage', () => {
+  it('classifies mobile phones, tablets, and desktop PCs accurately', () => {
+    expect(
+      detectDeviceKind({
+        width: 390,
+        isCoarsePointer: true,
+        maxTouchPoints: 5,
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
+      })
+    ).toBe('mobile');
+
+    expect(
+      detectDeviceKind({
+        width: 820,
+        isCoarsePointer: true,
+        maxTouchPoints: 5,
+        userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)',
+      })
+    ).toBe('tablet');
+
+    expect(
+      detectDeviceKind({
+        width: 1180,
+        isCoarsePointer: true,
+        maxTouchPoints: 5,
+        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+      })
+    ).toBe('tablet');
+
+    expect(
+      detectDeviceKind({
+        width: 1440,
+        isCoarsePointer: false,
+        maxTouchPoints: 0,
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      })
+    ).toBe('desktop');
+  });
+
+  it('returns distinct device labels and contextual tips for mobile, tablet, and desktop', () => {
+    const mobile = getDeviceMetadata('mobile');
+    const tablet = getDeviceMetadata('tablet');
+    const desktop = getDeviceMetadata('desktop');
+
+    expect(mobile.deviceLabel).toBe('Mobile Phone');
+    expect(tablet.deviceLabel).toBe('Tablet');
+    expect(desktop.deviceLabel).toBe('Desktop PC');
+
+    expect(mobile.navHint).not.toBe(desktop.navHint);
+    expect(mobile.uploadHint.toLowerCase()).toContain('camera');
+    expect(desktop.uploadHint.toLowerCase()).toContain('barcode scanner');
+  });
+
+  it('covers all 11 ERP staff roles with full responsibilities, restrictions, and primary guide modules', () => {
+    expect(ORDERED_ROLE_CODES).toHaveLength(11);
+    const adminGuideSource = fs.readFileSync(
+      path.join(ROOT, 'src', 'pages', 'admin', 'AdminGuidePage.tsx'),
+      'utf8'
+    );
+
+    for (const code of ORDERED_ROLE_CODES) {
+      const tpl = ROLE_TEMPLATES[code];
+      expect(tpl, `Missing ROLE_TEMPLATES entry for ${code}`).toBeDefined();
+      expect(tpl.label.length).toBeGreaterThan(2);
+      expect(tpl.keyResponsibilities.length).toBeGreaterThan(0);
+      expect(tpl.restrictions.length).toBeGreaterThan(0);
+      expect(tpl.canAccessPages.length).toBeGreaterThan(0);
+      expect(adminGuideSource, `AdminGuidePage missing module mapping for ${code}`).toContain(
+        `${code}:`
+      );
+    }
+  });
+
+  it('wires /guide and /admin/guide routes and navigation entries across all three layouts', () => {
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
+    const publicLayout = fs.readFileSync(path.join(ROOT, 'src', 'layouts', 'PublicLayout.tsx'), 'utf8');
+    const appLayout = fs.readFileSync(path.join(ROOT, 'src', 'layouts', 'AppLayout.tsx'), 'utf8');
+    const adminLayout = fs.readFileSync(path.join(ROOT, 'src', 'layouts', 'AdminLayout.tsx'), 'utf8');
+
+    expect(appSrc).toContain('path="/guide"');
+    expect(appSrc).toContain('<ClientGuidePage />');
+    expect(appSrc).toContain('path="guide"');
+    expect(appSrc).toContain('<AdminGuidePage />');
+
+    expect(publicLayout).toContain('to="/guide"');
+    expect(appLayout).toContain('to="/guide"');
+    expect(adminLayout).toContain("to: '/admin/guide'");
+  });
+});

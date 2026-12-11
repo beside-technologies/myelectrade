@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './context/ThemeContext.tsx';
@@ -40,6 +40,19 @@ import {
   AdminWmsPage,
 } from './pages/admin/AdminErpPages.tsx';
 
+const ClientGuidePage = lazy(() =>
+  import('./pages/public/ClientGuidePage.tsx').then((m) => ({ default: m.ClientGuidePage }))
+);
+const AdminGuidePage = lazy(() =>
+  import('./pages/admin/AdminGuidePage.tsx').then((m) => ({ default: m.AdminGuidePage }))
+);
+
+const GuideFallback: React.FC = () => (
+  <div className="mx-auto flex min-h-[50vh] max-w-4xl items-center justify-center px-4 text-sm text-ink-muted">
+    Loading interactive guide...
+  </div>
+);
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -63,6 +76,14 @@ export const App: React.FC = () => (
                   <Route path="/catalog" element={<CatalogPage />} />
                   <Route path="/catalog/:slug" element={<ProductDetailPage />} />
                   <Route path="/verify" element={<VerifyDevicePage />} />
+                  <Route
+                    path="/guide"
+                    element={
+                      <Suspense fallback={<GuideFallback />}>
+                        <ClientGuidePage />
+                      </Suspense>
+                    }
+                  />
                   <Route path="/warranty-policy" element={<WarrantyPolicyPage />} />
                   <Route path="/terms" element={<TermsPage />} />
                   <Route path="/privacy" element={<PrivacyPage />} />
@@ -178,6 +199,16 @@ export const App: React.FC = () => (
                     element={
                       <RequireStaff anyPermissions={['security:audit:read', 'security:rbac:read', 'security:rbac:manage']}>
                         <AdminSecurityRbacPage />
+                      </RequireStaff>
+                    }
+                  />
+                  <Route
+                    path="guide"
+                    element={
+                      <RequireStaff>
+                        <Suspense fallback={<GuideFallback />}>
+                          <AdminGuidePage />
+                        </Suspense>
                       </RequireStaff>
                     }
                   />
