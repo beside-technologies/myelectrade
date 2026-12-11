@@ -13,6 +13,7 @@ import {
   ShoppingCart,
   Store,
   UserCircle2,
+  Users,
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../components/ui/BrandLogo.tsx';
@@ -112,6 +113,13 @@ export const AppLayout: React.FC = () => {
             <span>Browse Live Catalog</span>
           </Link>
           <Link
+            to="/group-buy"
+            className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+          >
+            <Users className="h-4 w-4 text-accent" />
+            <span>Group Buy Pools</span>
+          </Link>
+          <Link
             to="/guide"
             className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
           >
@@ -198,6 +206,14 @@ export const AppLayout: React.FC = () => {
                     )}
                   </NavLink>
                 ))}
+                <Link
+                  to="/group-buy"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-soft hover:text-ink"
+                >
+                  <Users className="h-4 w-4 text-accent" />
+                  <span>Group Buy Pools</span>
+                </Link>
                 <Link
                   to="/guide"
                   onClick={() => setDrawerOpen(false)}

@@ -11,6 +11,7 @@ import {
   Plus,
   ShieldCheck,
   ShoppingCart,
+  Users,
 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '../../lib/supabase.ts';
 import type {
@@ -411,7 +412,11 @@ export const ProductDetailPage: React.FC = () => {
       <section className="mt-10">
         <h2 className="text-lg font-semibold text-ink">Available Variants &amp; Bulk Quantities</h2>
         <p className="mt-1 text-sm text-ink-muted">
-          Enter quantities across storage and color rows. Discounts calculate automatically as lot size increases.
+          Direct wholesale checkout starts at 3 total units (mix any products or variants). Need only 1 or 2 units? Select 1 or 2 below to start or join a{' '}
+          <Link to="/group-buy" className="font-medium text-accent hover:underline">
+            Group Buy pool
+          </Link>
+          .
         </p>
 
         {/* Desktop Table */}
@@ -583,6 +588,23 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             </div>
             <div className="flex flex-wrap gap-2.5">
+              {productSelectionSummary.totalUnits < 3 && productSelectionSummary.lines.length === 1 && (
+                <Button
+                  size="sm"
+                  variant="accent"
+                  onClick={() =>
+                    navigate(
+                      `/group-buy?variant=${productSelectionSummary.lines[0].variant.id}&qty=${Math.min(
+                        2,
+                        productSelectionSummary.lines[0].qty
+                      )}`
+                    )
+                  }
+                >
+                  <Users className="h-4 w-4" />
+                  <span>Start Group Buy ({productSelectionSummary.totalUnits} {productSelectionSummary.totalUnits === 1 ? 'Unit' : 'Units'})</span>
+                </Button>
+              )}
               <Button variant="secondary" size="sm" onClick={handleExportPfi}>
                 <FileDown className="h-4 w-4" />
                 <span>Download Quote (PDF)</span>
@@ -593,7 +615,11 @@ export const ProductDetailPage: React.FC = () => {
               </Button>
               <Button size="sm" onClick={() => navigate('/app/cart')}>
                 <ShoppingCart className="h-4 w-4" />
-                <span>Review &amp; Checkout</span>
+                <span>
+                  {productSelectionSummary.totalUnits < 3
+                    ? 'Cart (Mix to 3+ Units)'
+                    : 'Review & Checkout'}
+                </span>
               </Button>
             </div>
           </div>

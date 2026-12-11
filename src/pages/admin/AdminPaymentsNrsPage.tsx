@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Check, Clock, Download, ExternalLink, FileText, Power, Printer, Search, X } from 'lucide-react';
+import { Ban, Check, Clock, Download, ExternalLink, FileText, Power, Printer, Search, Users, X } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabase.ts';
 import { formatNairaFromKobo, nairaInputToKobo } from '../../lib/money.ts';
+import { formatPoolCountdown } from '../../lib/groupBuy.ts';
 import { openPrintableTaxInvoice } from '../../lib/printableDocs.ts';
 import { fetchSignedPrivateDownloadUrl } from '../../lib/cloudinaryClient.ts';
 import { sendTransactionalAlertEmail } from '../../lib/alertEmailClient.ts';
@@ -52,8 +53,8 @@ export const AdminPaymentsNrsPage: React.FC = () => {
     queryKey: ['admin-finance-nrs'],
     queryFn: async () => {
       const supabase = getSupabaseClient();
-      if (!supabase) return { pendingTranches: [], accounts: [], invoices: [], creditNotes: [], allOrders: [] };
-      const [trRes, accRes, invRes, cnRes, ordRes] = await Promise.all([
+      if (!supabase) return { pendingTranches: [], accounts: [], invoices: [], creditNotes: [], allOrders: [], groupPools: [] };
+      const [trRes, accRes, invRes, cnRes, ordRes, poolRes] = await Promise.all([
         hasPermission('finance:payment:confirm')
           ? supabase
               .from('payment_submissions')
@@ -92,6 +93,15 @@ export const AdminPaymentsNrsPage: React.FC = () => {
               .order('created_at', { ascending: false })
               .limit(80)
           : Promise.resolve({ data: [] }),
+        hasPermission('orders:order:read')
+          ? supabase
+              .from('group_buy_pools')
+              .select(
+                'id, pool_code, creator_display_name, target_units, filled_units, unit_price_snapshot_kobo, is_public, status, expires_at, completed_at, created_at, products(brand, title), product_variants(sku, storage_label, color_label, grade), group_buy_members(id, member_display_name, qty, status, order_id, delivery_risk_mode)'
+              )
+              .order('created_at', { ascending: false })
+              .limit(40)
+          : Promise.resolve({ data: [] }),
       ]);
       return {
         pendingTranches: trRes.data ?? [],
@@ -99,6 +109,7 @@ export const AdminPaymentsNrsPage: React.FC = () => {
         invoices: invRes.data ?? [],
         creditNotes: cnRes.data ?? [],
         allOrders: ordRes.data ?? [],
+        groupPools: poolRes.data ?? [],
       };
     },
   });
@@ -314,6 +325,7 @@ export const AdminPaymentsNrsPage: React.FC = () => {
     const list: Array<{ id: string; label: string; badge?: number }> = [];
     if (canConfirmPay) list.push({ id: 'transfers', label: 'Pending Transfers', badge: data?.pendingTranches.length ?? 0 });
     if (canReadOrders) list.push({ id: 'orders', label: 'All Orders', badge: data?.allOrders.length ?? 0 });
+    if (canReadOrders) list.push({ id: 'group_buy', label: 'Group Buy Pools', badge: data?.groupPools.length ?? 0 });
     if (canReadInvoices) list.push({ id: 'invoices', label: 'Invoices & Credit Notes', badge: data?.invoices.length ?? 0 });
     if (canManageBanks) list.push({ id: 'banks', label: 'Bank Accounts', badge: data?.accounts.length ?? 0 });
     return list;
@@ -662,6 +674,95 @@ export const AdminPaymentsNrsPage: React.FC = () => {
           )}
         </SectionCard>
       </div>
+      )}
+
+      {/* Group Buy Pools Oversight */}
+      {canReadOrders && effectiveTab === 'group_buy' && (
+        <SectionCard
+          title={`Group Buy Pools (${data?.groupPools.length ?? 0})`}
+          description="Track active 3-unit Group Buy pools. When a pool hits 3/3 slots, individual buyer orders are created automatically with 60-minute transfer holds."
+        >
+          {(data?.groupPools ?? []).length === 0 ? (
+            <p className="text-sm text-ink-muted">No Group Buy pools created yet.</p>
+          ) : (
+            <div className="divide-y divide-line">
+              {(data?.groupPools ?? []).map((p: Record<string, unknown>) => {
+                const prodRaw = p.products as { brand?: string; title?: string } | Array<{ brand?: string; title?: string }> | null;
+                const prod = Array.isArray(prodRaw) ? prodRaw[0] : prodRaw;
+                const varRaw = p.product_variants as
+                  | { sku?: string; storage_label?: string; color_label?: string; grade?: string }
+                  | Array<{ sku?: string; storage_label?: string; color_label?: string; grade?: string }>
+                  | null;
+                const v = Array.isArray(varRaw) ? varRaw[0] : varRaw;
+                const members = (p.group_buy_members as Array<{
+                  id: string;
+                  member_display_name: string;
+                  qty: number;
+                  status: string;
+                  delivery_risk_mode: string;
+                }>) ?? [];
+                const status = String(p.status);
+                return (
+                  <div key={String(p.id)} className="space-y-2 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Users className="h-4 w-4 text-accent" />
+                          <span className="font-mono-tabular text-sm font-bold text-ink">
+                            {String(p.pool_code)}
+                          </span>
+                          <StatusBadge
+                            tone={
+                              status === 'completed'
+                                ? 'success'
+                                : status === 'open'
+                                  ? 'info'
+                                  : 'neutral'
+                            }
+                          >
+                            {status} ({String(p.filled_units)}/{String(p.target_units)})
+                          </StatusBadge>
+                          <span className="text-xs text-ink-muted">
+                            {p.is_public ? 'Public' : 'Invite Only'}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-sm font-medium text-ink">
+                          {prod?.brand} {prod?.title}{' '}
+                          <span className="text-xs text-ink-muted">
+                            ({v?.sku} / {v?.storage_label} / {v?.color_label} / {v?.grade})
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right text-xs text-ink-muted">
+                        <div className="font-mono-tabular font-semibold text-ink">
+                          {formatNairaFromKobo(Number(p.unit_price_snapshot_kobo))} / unit
+                        </div>
+                        <div>
+                          {status === 'open'
+                            ? formatPoolCountdown(String(p.expires_at))
+                            : new Date(String(p.created_at)).toLocaleDateString('en-NG')}
+                        </div>
+                      </div>
+                    </div>
+
+                    {members.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {members.map((m) => (
+                          <span
+                            key={m.id}
+                            className="rounded-md border border-line bg-surface-soft px-2.5 py-1 text-xs text-ink-muted"
+                          >
+                            <strong className="text-ink">{m.member_display_name}</strong>: {m.qty}u ({m.status})
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SectionCard>
       )}
 
       {/* Protected Corporate Settlement Bank Accounts (Owner Only) */}

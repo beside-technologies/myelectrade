@@ -46,7 +46,7 @@ describe('Git hygiene, private_docs boundary, and brand integrity', () => {
     expect(fs.existsSync(path.join(ROOT, 'private_docs', 'logos_backup'))).toBe(true);
   });
 
-  it('contains zero veyro references, zero em dashes, and zero removed fintech/groupbuy terms in src/', () => {
+  it('contains zero veyro references, zero em dashes, and zero unlaunched fintech terms in src/', () => {
     const srcFiles = [
       ...walkFiles(path.join(ROOT, 'src')),
       ...walkFiles(path.join(ROOT, 'supabase', 'email-templates')),
@@ -55,7 +55,6 @@ describe('Git hygiene, private_docs boundary, and brand integrity', () => {
       const text = fs.readFileSync(file, 'utf8');
       expect(text, `Found em dash in ${file}`).not.toContain('\u2014');
       expect(text.toLowerCase(), `Found veyro in ${file}`).not.toContain('veyro');
-      expect(text.toLowerCase(), `Found groupbuy in ${file}`).not.toContain('groupbuy');
       expect(text.toLowerCase(), `Found installment in ${file}`).not.toContain('installment');
       // Never advertise unlaunched partner rails in rendered UI pages/components/templates
       if (!file.endsWith('database.types.ts')) {

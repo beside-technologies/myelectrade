@@ -8,6 +8,7 @@ import { CartDrawer } from '../components/store/CartDrawer.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useCart } from '../context/CartContext.tsx';
 import { formatNairaFromKobo } from '../lib/money.ts';
+import { triggerOpenCookieSettings } from '../lib/cookieConsent.ts';
 
 const STORE_CATEGORIES = [
   { to: '/catalog', label: 'All Stock', cat: '' },
@@ -42,6 +43,9 @@ export const PublicLayout: React.FC = () => {
             Wholesale electronics across Nigeria. Same-day pickup and nationwide delivery.
           </span>
           <div className="hidden items-center gap-5 sm:flex">
+            <Link to="/group-buy" className="text-inverse-muted transition-colors hover:text-inverse-ink">
+              Group Buy (1-2 Units)
+            </Link>
             <Link to="/guide" className="text-inverse-muted transition-colors hover:text-inverse-ink">
               Interactive Guide
             </Link>
@@ -158,6 +162,16 @@ export const PublicLayout: React.FC = () => {
             </nav>
             <div className="flex items-center gap-5">
               <NavLink
+                to="/group-buy"
+                className={({ isActive }) =>
+                  `py-2.5 text-xs font-medium transition-colors ${
+                    isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  }`
+                }
+              >
+                Group Buy
+              </NavLink>
+              <NavLink
                 to="/guide"
                 className={({ isActive }) =>
                   `py-2.5 text-xs font-medium transition-colors ${
@@ -213,11 +227,18 @@ export const PublicLayout: React.FC = () => {
                 Verify IMEI
               </Link>
               <Link
+                to="/group-buy"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg border border-accent/30 bg-tint px-3 py-2 text-sm font-semibold text-accent"
+              >
+                Group Buy
+              </Link>
+              <Link
                 to="/guide"
                 onClick={() => setMenuOpen(false)}
-                className="col-span-2 rounded-lg border border-accent/30 bg-tint px-3 py-2 text-center text-sm font-semibold text-accent"
+                className="rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm font-medium text-ink"
               >
-                Interactive Buyer Guide
+                Buyer Guide
               </Link>
             </nav>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
@@ -290,6 +311,11 @@ export const PublicLayout: React.FC = () => {
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-inverse-muted">
               <li>
+                <Link to="/group-buy" className="hover:text-inverse-ink">
+                  Group Buy (1-2 Units)
+                </Link>
+              </li>
+              <li>
                 <Link to="/guide" className="hover:text-inverse-ink">
                   Interactive Buyer Guide
                 </Link>
@@ -313,6 +339,15 @@ export const PublicLayout: React.FC = () => {
                 <Link to="/privacy" className="hover:text-inverse-ink">
                   Privacy Notice
                 </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => triggerOpenCookieSettings()}
+                  className="hover:text-inverse-ink"
+                >
+                  Cookie Preferences
+                </button>
               </li>
             </ul>
           </div>

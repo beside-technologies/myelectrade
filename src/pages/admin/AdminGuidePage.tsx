@@ -124,9 +124,9 @@ const HOTSPOTS_FINANCE: GuideHotspot[] = [
   {
     id: 'transfers',
     stepNumber: 1,
-    title: 'Pending Bank Transfers & Order Holds (/admin/payments)',
+    title: 'Pending Transfers, Holds & Group Buy Pools (/admin/payments)',
     summary:
-      'Open Orders & Finance to review buyer transfer proofs via signed private links, verify the unique Transfer Session ID against bank alerts, and Confirm or Reject (auto-emailing the buyer and issuing a Sequential VAT Invoice when paid). In All Orders, staff can extend an unpaid hold by 2 hours or cancel unpaid orders.',
+      'Open Orders & Finance to review buyer transfer proofs via signed private links, verify the unique Transfer Session ID against bank alerts, and Confirm or Reject (auto-emailing the buyer and issuing a Sequential VAT Invoice when paid). In All Orders, extend unpaid holds by 2 hours or cancel unpaid orders, and monitor active 3-unit Group Buy pools in the Group Buy Pools tab.',
     mobileTip: 'Always add a clear note before rejecting a receipt so the buyer knows what to re-upload.',
     tabletTip: 'Use Invoices & Credit Notes to print Tax Invoices, issue VAT Credit Notes, or export NRS VAT CSV.',
     desktopTip: 'Only Owner accounts can add, pause, or activate corporate settlement bank accounts.',

@@ -33,7 +33,7 @@ export interface CartTotalsSummary {
 
 // Default step-ladder brackets when a product has no custom pricing_tiers override
 export const DEFAULT_VOLUME_TIERS = [
-  { tierName: 'Tier 0 Sample (1 to 2)', minQty: 1, maxQty: 2, discountBps: 0 },
+  { tierName: 'Group Buy (1 to 2)', minQty: 1, maxQty: 2, discountBps: 0 },
   { tierName: 'Tier 1 Starter Dealer (3 to 9)', minQty: 3, maxQty: 9, discountBps: 200 },
   { tierName: 'Tier 2 Commercial Wholesale (10 to 49)', minQty: 10, maxQty: 49, discountBps: 450 },
   { tierName: 'Tier 3 Master Wholesaler (50+)', minQty: 50, maxQty: null, discountBps: 700 },
@@ -64,7 +64,7 @@ export function resolveUnitPriceForQuantity(
     .sort((a, b) => b.min_qty - a.min_qty)[0];
 
   let computed = variant.unit_price_kobo;
-  let tierName = 'Tier 0 Sample (1 to 2)';
+  let tierName = 'Group Buy (1 to 2)';
 
   if (matchingCustom) {
     tierName = matchingCustom.tier_name;

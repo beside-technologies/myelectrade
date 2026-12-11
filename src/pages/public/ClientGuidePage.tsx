@@ -92,12 +92,12 @@ const HOTSPOTS_CATALOG: GuideHotspot[] = [
   {
     id: 'tiers',
     stepNumber: 3,
-    title: 'Automatic Step-Ladder Bulk Discounts',
+    title: '3-Unit Minimum, Group Buy & Bulk Tiers',
     summary:
-      'Default volume discounts apply automatically across variants sharing the same Grade and SIM Spec: 1 to 2 units (Base Price), 3 to 9 units (-2.0%), 10 to 49 units (-4.5%), and 50+ units (-7.0%), unless custom tiers are set.',
-    mobileTip: 'Tap + below to watch the live unit price drop at 3, 10, and 50 units.',
+      'Direct wholesale checkout starts at 3 total units across your cart (mix any products or variants). Only need 1 or 2 units? Click Start Group Buy to join or open a 3-unit pool where nobody pays until all 3 slots fill. Volume discounts apply automatically: 3 to 9 units (-2.0%), 10 to 49 units (-4.5%), and 50+ units (-7.0%).',
+    mobileTip: 'Tap + below to see bulk pricing at 3, 10, and 50 units, or open /group-buy for 1-2 units.',
     tabletTip: 'You can also download a 6-hour Pro-Forma Quote (PDF) or share your cart to WhatsApp.',
-    desktopTip: 'Test the quantity controls below, then use Download Quote (PDF) or Review & Checkout.',
+    desktopTip: 'Test the quantity controls below, then use Download Quote (PDF), Group Buy, or Review & Checkout.',
   },
 ];
 
@@ -105,9 +105,9 @@ const HOTSPOTS_CHECKOUT: GuideHotspot[] = [
   {
     id: 'quote_vs_hold',
     stepNumber: 1,
-    title: '6-Hour Pro-Forma Quote vs. 60-Min Stock Hold',
+    title: '3-Unit Minimum, Group Buy & 6-Hour Quotes',
     summary:
-      'Need internal approval first? Export a printable Pro-Forma Invoice valid for 6 hours without locking stock. Ready to pay now? Confirming your order reserves stock for 60 minutes while you transfer.',
+      'Direct checkout requires at least 3 total units in your cart (mix any products). For 1 or 2 units, start or join a Group Buy pool (48-hour window; each buyer gets their own separate order, invoice, and IMEI warranty once 3/3 slots fill). Need internal approval? Export a 6-hour Pro-Forma Invoice without locking stock.',
     mobileTip: 'Use Export Pro-Forma Invoice at the top of Cart & Checkout to save or print a PDF.',
     tabletTip: 'Exporting a quote never uses up your active unpaid order quota.',
     desktopTip: 'Default limits allow 2 active unpaid orders and 10 units per order (5 orders / 50 units after CAC verification).',
@@ -158,12 +158,12 @@ const HOTSPOTS_PAYMENTS: GuideHotspot[] = [
   {
     id: 'docs',
     stepNumber: 3,
-    title: 'Tax Invoice, Receipt & CSV Manifest',
+    title: 'Tax Invoice, Receipt, CSV & One-Click Reorder',
     summary:
-      'Once Finance confirms payment, you receive an in-app notification and email alert. Your order page unlocks printable Tax Invoice (once issued), printable Payment Receipt, and Export CSV Manifest.',
-    mobileTip: 'Use your browser Print / Save as PDF menu when opening Tax Invoice or Receipt.',
+      'Once Finance confirms payment, you receive an in-app notification and email alert. Your order page unlocks printable Tax Invoice (once issued), printable Payment Receipt, Export CSV Manifest, and a one-click Reorder button to restock past items directly into your cart.',
+    mobileTip: 'Use the In Progress, Completed, and Expired/Cancelled tabs on Orders & Transfers to filter quickly.',
     tabletTip: 'Export CSV Manifest downloads a spreadsheet of your ordered SKUs and picked counts.',
-    desktopTip: 'Click Tax Invoice, Receipt, or Export CSV Manifest in the top right of your order page.',
+    desktopTip: 'Click Reorder on any past order to reload all in-stock items straight into your cart.',
   },
 ];
 

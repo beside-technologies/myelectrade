@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react';
+import { ArrowRight, ShoppingBag, Trash2, Users, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext.tsx';
+import { canCheckoutDirectly, unitsNeededForDirectCheckout } from '../../lib/groupBuy.ts';
 import { formatNairaFromKobo } from '../../lib/money.ts';
 import { Button } from '../ui/Button.tsx';
 
@@ -88,6 +89,27 @@ export const CartDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ o
 
         {summary.lines.length > 0 && (
           <div className="border-t border-line bg-surface-soft px-5 py-4 space-y-3">
+            {!canCheckoutDirectly(summary.totalUnits) && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                <div className="font-semibold">
+                  Add {unitsNeededForDirectCheckout(summary.totalUnits)} more{' '}
+                  {unitsNeededForDirectCheckout(summary.totalUnits) === 1 ? 'unit' : 'units'} for direct checkout (3-unit minimum)
+                </div>
+                <p className="mt-1 text-[11px] opacity-85">
+                  Mix any products to reach 3 units, or use Group Buy for 1 or 2 units.
+                </p>
+                {summary.lines.length === 1 && (
+                  <Link
+                    to={`/group-buy?variant=${summary.lines[0].variant.id}&qty=${Math.min(2, summary.lines[0].qty)}`}
+                    onClick={onClose}
+                    className="mt-2 inline-flex items-center gap-1.5 font-semibold text-accent hover:underline"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Start Group Buy for this item</span>
+                  </Link>
+                )}
+              </div>
+            )}
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-ink-muted">
                 <span>Subtotal</span>

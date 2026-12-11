@@ -16,6 +16,7 @@ const allSql = [
   '202612090010_accounting_expenses_and_analytics.sql',
   '202612090011_wht_expense_approvals_assets_sops.sql',
   '202612090012_marketing_crm_scoring_and_role.sql',
+  '202612090013_moq_and_group_buy_pools.sql',
 ]
   .map((f) => fs.readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'))
   .join('\n');
@@ -57,6 +58,11 @@ const whtAssetsSopSql = fs.readFileSync(
 
 const marketingSql = fs.readFileSync(
   path.join(MIGRATIONS_DIR, '202612090012_marketing_crm_scoring_and_role.sql'),
+  'utf8'
+);
+
+const groupBuySql = fs.readFileSync(
+  path.join(MIGRATIONS_DIR, '202612090013_moq_and_group_buy_pools.sql'),
   'utf8'
 );
 
@@ -188,5 +194,18 @@ describe('PostgreSQL migration security & DevTools Network-tab hardening audit',
     expect(marketingSql).toContain('CREATE TABLE IF NOT EXISTS public.client_crm_notes');
     expect(marketingSql).toContain('REVOKE DELETE ON public.client_crm_notes');
     expect(marketingSql).not.toContain('USING (true)');
+  });
+
+  it('enforces 3-unit direct MOQ, RLS-locked Group Buy pools, atomic join/order RPCs, and auto-expiry in Migration 0013', () => {
+    expect(groupBuySql).toContain('CREATE TABLE IF NOT EXISTS public.group_buy_pools');
+    expect(groupBuySql).toContain('CREATE TABLE IF NOT EXISTS public.group_buy_members');
+    expect(groupBuySql).toContain('ALTER TABLE public.group_buy_pools ENABLE ROW LEVEL SECURITY;');
+    expect(groupBuySql).toContain('ALTER TABLE public.group_buy_members ENABLE ROW LEVEL SECURITY;');
+    expect(groupBuySql).toContain('MINIMUM_ORDER_QTY_3');
+    expect(groupBuySql).toContain('CREATE OR REPLACE FUNCTION public.start_group_buy_pool');
+    expect(groupBuySql).toContain('CREATE OR REPLACE FUNCTION public.join_group_buy_pool');
+    expect(groupBuySql).toContain('CREATE OR REPLACE FUNCTION public.leave_group_buy_pool');
+    expect(groupBuySql).toContain('expired_group_buy_pools');
+    expect(groupBuySql).not.toContain('USING (true)');
   });
 });

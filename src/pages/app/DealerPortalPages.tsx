@@ -8,10 +8,12 @@ import {
   FileDown,
   MessageSquareShare,
   Printer,
+  RotateCcw,
   ShieldCheck,
   Trash2,
   Upload,
   UserMinus,
+  Users,
 } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabase.ts';
 import type {
@@ -20,8 +22,10 @@ import type {
   OrderRow,
   PaymentAccountRow,
   PaymentSubmissionRow,
+  ProductVariantRow,
 } from '../../lib/database.types.ts';
 import { formatNairaFromKobo, nairaInputToKobo } from '../../lib/money.ts';
+import { canCheckoutDirectly, unitsNeededForDirectCheckout } from '../../lib/groupBuy.ts';
 import {
   formatAccountType,
   formatDeliveryMode,
@@ -275,6 +279,15 @@ export const DealerCartCheckoutPage: React.FC = () => {
 
   const handlePlaceOrder = async () => {
     setError(null);
+    if (!canCheckoutDirectly(summary.totalUnits)) {
+      const missing = unitsNeededForDirectCheckout(summary.totalUnits);
+      setError(
+        `Direct wholesale checkout requires at least 3 total units. Add ${missing} more ${
+          missing === 1 ? 'unit' : 'units'
+        } of any product, or use Group Buy for 1 or 2 units.`
+      );
+      return;
+    }
     if (!policyAccepted) {
       setError('Please accept the delivery terms and unboxing policy before placing your order.');
       return;
@@ -543,6 +556,37 @@ export const DealerCartCheckoutPage: React.FC = () => {
               </span>
             </label>
 
+            {!canCheckoutDirectly(summary.totalUnits) && (
+              <div className="mt-4 space-y-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                <div className="font-semibold">
+                  3-Unit Minimum for Direct Checkout ({unitsNeededForDirectCheckout(summary.totalUnits)} more{' '}
+                  {unitsNeededForDirectCheckout(summary.totalUnits) === 1 ? 'unit' : 'units'} needed)
+                </div>
+                <p className="leading-relaxed opacity-90">
+                  Mix any products in your cart to reach 3 total units, or start a 3-unit Group Buy pool so other buyers fill the remaining slots.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  <Link to="/catalog">
+                    <Button size="sm" variant="secondary">
+                      Add More Items
+                    </Button>
+                  </Link>
+                  <Link
+                    to={
+                      items.length === 1
+                        ? `/group-buy?variant=${items[0].variant.id}&qty=${Math.min(2, items[0].qty)}`
+                        : '/group-buy'
+                    }
+                  >
+                    <Button size="sm" variant="accent">
+                      <Users className="h-3.5 w-3.5" />
+                      <span>Use Group Buy</span>
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
+
             {error && (
               <div className="mt-4">
                 <FeedbackBanner tone="error">{error}</FeedbackBanner>
@@ -553,6 +597,7 @@ export const DealerCartCheckoutPage: React.FC = () => {
               type="button"
               size="lg"
               className="mt-5 w-full"
+              disabled={!canCheckoutDirectly(summary.totalUnits)}
               loading={submitting}
               onClick={() => void handlePlaceOrder()}
             >
@@ -573,6 +618,12 @@ export const DealerCartCheckoutPage: React.FC = () => {
 };
 
 export const DealerOrdersPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { setVariantQuantity } = useCart();
+  const [statusTab, setStatusTab] = useState<'all' | 'in_progress' | 'completed' | 'closed'>('all');
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
+  const [reorderMsg, setReorderMsg] = useState<string | null>(null);
+
   const { data: orders = [], isLoading, error } = useQuery<OrderRow[]>({
     queryKey: ['dealer-orders-all'],
     queryFn: async () => {
@@ -587,12 +638,120 @@ export const DealerOrdersPage: React.FC = () => {
     },
   });
 
+  const inProgressCount = useMemo(
+    () =>
+      orders.filter((o) =>
+        ['awaiting_payment', 'payment_review', 'partially_paid', 'paid', 'partially_fulfilled'].includes(o.status)
+      ).length,
+    [orders]
+  );
+  const completedCount = useMemo(
+    () => orders.filter((o) => o.status === 'fulfilled').length,
+    [orders]
+  );
+  const closedCount = useMemo(
+    () => orders.filter((o) => ['expired', 'cancelled', 'disputed'].includes(o.status)).length,
+    [orders]
+  );
+
+  const filteredOrders = useMemo(() => {
+    if (statusTab === 'in_progress') {
+      return orders.filter((o) =>
+        ['awaiting_payment', 'payment_review', 'partially_paid', 'paid', 'partially_fulfilled'].includes(o.status)
+      );
+    }
+    if (statusTab === 'completed') {
+      return orders.filter((o) => o.status === 'fulfilled');
+    }
+    if (statusTab === 'closed') {
+      return orders.filter((o) => ['expired', 'cancelled', 'disputed'].includes(o.status));
+    }
+    return orders;
+  }, [orders, statusTab]);
+
+  const handleReorderOrder = async (orderId: string) => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    setReorderingId(orderId);
+    setReorderMsg(null);
+    try {
+      const { data: orderItems, error: oiErr } = await supabase
+        .from('order_items')
+        .select('variant_id, title_snapshot, qty')
+        .eq('order_id', orderId);
+      if (oiErr) throw new Error(oiErr.message);
+
+      const variantIds = Array.from(
+        new Set((orderItems ?? []).map((i: { variant_id: string }) => i.variant_id))
+      );
+      if (variantIds.length === 0) {
+        setReorderMsg('No reorderable items were found on this order.');
+        return;
+      }
+
+      const { data: liveVariants, error: varErr } = await supabase
+        .from('product_variants')
+        .select(
+          'id, product_id, sku, storage_label, color_label, sim_spec, network_lock, grade, packaging_type, unit_price_kobo, available_qty, is_warranty_eligible, is_mixed_clearance_lot, is_active, products(title)'
+        )
+        .in('id', variantIds)
+        .eq('is_active', true);
+      if (varErr) throw new Error(varErr.message);
+
+      const byId = new Map<string, ProductVariantRow & { products?: { title: string } | null }>();
+      for (const v of (liveVariants ?? []) as unknown as Array<ProductVariantRow & { products?: { title: string } | null }>) {
+        byId.set(v.id, v);
+      }
+
+      let addedLines = 0;
+      let skippedLines = 0;
+      for (const item of (orderItems ?? []) as Array<{ variant_id: string; title_snapshot: string; qty: number }>) {
+        const live = byId.get(item.variant_id);
+        if (!live || live.available_qty <= 0) {
+          skippedLines += 1;
+          continue;
+        }
+        const safeQty = Math.min(item.qty, live.available_qty);
+        setVariantQuantity(live, live.products?.title || item.title_snapshot, safeQty);
+        addedLines += 1;
+      }
+
+      if (addedLines === 0) {
+        setReorderMsg('None of the items from this past order are currently in stock.');
+        return;
+      }
+      if (skippedLines > 0) {
+        setReorderMsg(`Loaded ${addedLines} in-stock item(s) into your cart (${skippedLines} out of stock).`);
+      }
+      navigate('/app/cart');
+    } catch (err) {
+      setReorderMsg(err instanceof Error ? err.message : 'Unable to reload past order.');
+    } finally {
+      setReorderingId(null);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Orders & Transfers"
-        subtitle="Track order status, submit bank transfer receipts, and download serial manifests."
+        subtitle="Track order status, submit bank transfer receipts, reorder past lots in one click, and download serial manifests."
       />
+
+      {reorderMsg && <FeedbackBanner tone="info">{reorderMsg}</FeedbackBanner>}
+
+      {orders.length > 0 && (
+        <TabBar
+          activeId={statusTab}
+          onChange={(id) => setStatusTab(id as typeof statusTab)}
+          tabs={[
+            { id: 'all', label: 'All Orders', badge: orders.length },
+            { id: 'in_progress', label: 'In Progress', badge: inProgressCount },
+            { id: 'completed', label: 'Completed', badge: completedCount },
+            { id: 'closed', label: 'Expired / Cancelled', badge: closedCount },
+          ]}
+        />
+      )}
 
       {isLoading ? (
         <StateBlock mode="loading" title="Loading orders" />
@@ -602,27 +761,32 @@ export const DealerOrdersPage: React.FC = () => {
           title="Could not load orders"
           description={error instanceof Error ? error.message : ''}
         />
-      ) : orders.length === 0 ? (
+      ) : filteredOrders.length === 0 ? (
         <StateBlock
           mode="empty"
-          title="No orders yet"
-          description="Your wholesale orders and bank transfer histories will appear here."
+          title={orders.length === 0 ? 'No orders yet' : 'No orders in this tab'}
+          description={
+            orders.length === 0
+              ? 'Your wholesale orders and bank transfer histories will appear here.'
+              : 'Switch tabs above to view your other orders.'
+          }
           action={
-            <Link to="/catalog">
-              <Button size="sm">Browse Catalog</Button>
-            </Link>
+            orders.length === 0 ? (
+              <Link to="/catalog">
+                <Button size="sm">Browse Catalog</Button>
+              </Link>
+            ) : undefined
           }
         />
       ) : (
         <div className="space-y-3">
-          {orders.map((order) => (
-            <Link
+          {filteredOrders.map((order) => (
+            <div
               key={order.id}
-              to={`/app/orders/${order.id}`}
               className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-line-strong"
             >
-              <div>
-                <div className="font-mono-tabular text-sm font-semibold text-ink">
+              <Link to={`/app/orders/${order.id}`} className="min-w-0 flex-1">
+                <div className="font-mono-tabular text-sm font-semibold text-ink hover:text-accent">
                   {order.order_number}
                 </div>
                 <div className="mt-1 text-xs text-ink-muted">
@@ -632,14 +796,30 @@ export const DealerOrdersPage: React.FC = () => {
                     month: 'short',
                     year: 'numeric',
                   })}
-                  {' · '}Paid {formatNairaFromKobo(order.paid_kobo)} of{' '}
+                  {' / '}Paid {formatNairaFromKobo(order.paid_kobo)} of{' '}
                   {formatNairaFromKobo(order.total_kobo)}
                 </div>
+              </Link>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <StatusBadge tone={orderStatusTone(order.status)}>
+                  {formatOrderStatus(order.status)}
+                </StatusBadge>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={reorderingId === order.id}
+                  onClick={() => void handleReorderOrder(order.id)}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reorder</span>
+                </Button>
+                <Link to={`/app/orders/${order.id}`}>
+                  <Button size="sm" variant="secondary">
+                    Open
+                  </Button>
+                </Link>
               </div>
-              <StatusBadge tone={orderStatusTone(order.status)}>
-                {formatOrderStatus(order.status)}
-              </StatusBadge>
-            </Link>
+            </div>
           ))}
         </div>
       )}
@@ -649,9 +829,12 @@ export const DealerOrdersPage: React.FC = () => {
 
 export const DealerOrderDetailPage: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, profile, organization } = useAuth();
+  const { setVariantQuantity } = useCart();
 
+  const [reordering, setReordering] = useState(false);
   const [senderBank, setSenderBank] = useState('');
   const [senderName, setSenderName] = useState('');
   const [amountNaira, setAmountNaira] = useState('');
@@ -805,6 +988,48 @@ export const DealerOrderDetailPage: React.FC = () => {
     }
   };
 
+  const handleReorderThisOrder = async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase || !data?.items?.length) return;
+    setReordering(true);
+    setFormErr(null);
+    setFormMsg(null);
+    try {
+      const variantIds = Array.from(new Set(data.items.map((i) => i.variant_id)));
+      const { data: liveVariants, error: varErr } = await supabase
+        .from('product_variants')
+        .select(
+          'id, product_id, sku, storage_label, color_label, sim_spec, network_lock, grade, packaging_type, unit_price_kobo, available_qty, is_warranty_eligible, is_mixed_clearance_lot, is_active, products(title)'
+        )
+        .in('id', variantIds)
+        .eq('is_active', true);
+      if (varErr) throw new Error(varErr.message);
+
+      const byId = new Map<string, ProductVariantRow & { products?: { title: string } | null }>();
+      for (const v of (liveVariants ?? []) as unknown as Array<ProductVariantRow & { products?: { title: string } | null }>) {
+        byId.set(v.id, v);
+      }
+
+      let added = 0;
+      for (const item of data.items) {
+        const live = byId.get(item.variant_id);
+        if (!live || live.available_qty <= 0) continue;
+        setVariantQuantity(live, live.products?.title || item.title_snapshot, Math.min(item.qty, live.available_qty));
+        added += 1;
+      }
+
+      if (added === 0) {
+        setFormErr('None of the items from this order are currently in stock.');
+        return;
+      }
+      navigate('/app/cart');
+    } catch (err) {
+      setFormErr(err instanceof Error ? err.message : 'Unable to reorder items.');
+    } finally {
+      setReordering(false);
+    }
+  };
+
   const handleExportManifestCsv = () => {
     if (!data?.order) return;
     const header = 'OrderNumber,SKU,Title,Specification,OrderedQty,PickedQty,UnitPriceNGN\n';
@@ -906,6 +1131,10 @@ export const DealerOrderDetailPage: React.FC = () => {
                 <span>Receipt</span>
               </Button>
             )}
+            <Button variant="secondary" size="sm" loading={reordering} onClick={() => void handleReorderThisOrder()}>
+              <RotateCcw className="h-4 w-4" />
+              <span>Reorder</span>
+            </Button>
             <Button variant="secondary" size="sm" onClick={handleExportManifestCsv}>
               <Download className="h-4 w-4" />
               <span>Export CSV Manifest</span>

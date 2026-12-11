@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { CartProvider } from './context/CartContext.tsx';
 import { ErrorBoundary } from './components/ui/ErrorBoundary.tsx';
+import { CookieConsentBanner } from './components/ui/CookieConsentBanner.tsx';
 import { RequireAuth, RequireStaff } from './components/auth/RouteGuards.tsx';
 import { PublicLayout } from './layouts/PublicLayout.tsx';
 import { AppLayout } from './layouts/AppLayout.tsx';
@@ -46,6 +47,9 @@ const ClientGuidePage = lazy(() =>
 const AdminGuidePage = lazy(() =>
   import('./pages/admin/AdminGuidePage.tsx').then((m) => ({ default: m.AdminGuidePage }))
 );
+const GroupBuyPage = lazy(() =>
+  import('./pages/public/GroupBuyPage.tsx').then((m) => ({ default: m.GroupBuyPage }))
+);
 
 const GuideFallback: React.FC = () => (
   <div className="mx-auto flex min-h-[50vh] max-w-4xl items-center justify-center px-4 text-sm text-ink-muted">
@@ -75,6 +79,22 @@ export const App: React.FC = () => (
                   <Route path="/" element={<HomePage />} />
                   <Route path="/catalog" element={<CatalogPage />} />
                   <Route path="/catalog/:slug" element={<ProductDetailPage />} />
+                  <Route
+                    path="/group-buy"
+                    element={
+                      <Suspense fallback={<GuideFallback />}>
+                        <GroupBuyPage />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/group-buy/:poolCode"
+                    element={
+                      <Suspense fallback={<GuideFallback />}>
+                        <GroupBuyPage />
+                      </Suspense>
+                    }
+                  />
                   <Route path="/verify" element={<VerifyDevicePage />} />
                   <Route
                     path="/guide"
@@ -216,6 +236,7 @@ export const App: React.FC = () => (
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              <CookieConsentBanner />
             </BrowserRouter>
           </CartProvider>
         </AuthProvider>

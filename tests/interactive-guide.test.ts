@@ -10,6 +10,13 @@ import {
   serializeProductSummary,
   suggestSkuCode,
 } from '../src/lib/productSpecs.ts';
+import {
+  buildGroupBuyInviteUrl,
+  buildGroupBuyWhatsAppMessage,
+  canCheckoutDirectly,
+  formatPoolCountdown,
+  unitsNeededForDirectCheckout,
+} from '../src/lib/groupBuy.ts';
 
 const ROOT = process.cwd();
 
@@ -133,5 +140,34 @@ describe('Interactive Guide Device Detection, 11-Role Coverage & Product Specs',
         grade: 'Grade A (Standard Wholesale)',
       })
     ).toBe('APP-IP15PRM-256GB-NAT-GA');
+  });
+
+  it('enforces 3-unit direct MOQ helpers and builds Group Buy invite links and countdowns', () => {
+    expect(canCheckoutDirectly(0)).toBe(false);
+    expect(canCheckoutDirectly(1)).toBe(false);
+    expect(canCheckoutDirectly(2)).toBe(false);
+    expect(canCheckoutDirectly(3)).toBe(true);
+    expect(unitsNeededForDirectCheckout(1)).toBe(2);
+    expect(unitsNeededForDirectCheckout(2)).toBe(1);
+    expect(unitsNeededForDirectCheckout(5)).toBe(0);
+
+    const url = buildGroupBuyInviteUrl('met-grp-abc123', 'https://myelectrade.com');
+    expect(url).toBe('https://myelectrade.com/group-buy/MET-GRP-ABC123');
+
+    const wa = buildGroupBuyWhatsAppMessage({
+      productTitle: 'Apple iPhone 15 Pro Max',
+      specLabel: '256GB / Grade A',
+      unitPriceKobo: 120_000_000,
+      remainingSlots: 1,
+      poolCode: 'MET-GRP-ABC123',
+      inviteUrl: url,
+    });
+    expect(wa).toContain('1 slot left');
+    expect(wa).toContain(url);
+
+    const now = Date.UTC(2026, 11, 11, 12, 0, 0);
+    expect(formatPoolCountdown(new Date(now - 60_000).toISOString(), now)).toBe('Expired');
+    expect(formatPoolCountdown(new Date(now + 26 * 3600_000).toISOString(), now)).toBe('1d 2h left');
+    expect(formatPoolCountdown(new Date(now + 125 * 60_000).toISOString(), now)).toBe('2h 5m left');
   });
 });
