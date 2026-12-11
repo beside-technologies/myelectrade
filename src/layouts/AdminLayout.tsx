@@ -132,8 +132,8 @@ export const AdminLayout: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-surface-soft text-ink dark:bg-bg">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <div className="border-b border-line px-5 py-5">
+      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:overflow-hidden">
+        <div className="shrink-0 border-b border-line px-5 py-5">
           <Link to="/admin">
             <BrandLogo className="h-6 w-auto" />
           </Link>
@@ -143,7 +143,10 @@ export const AdminLayout: React.FC = () => {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="Admin navigation">
+        <nav
+          className="sidebar-scroll min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-3"
+          aria-label="Admin navigation"
+        >
           {visibleNav.map(({ to, label, end, Icon }) => (
             <NavLink
               key={to}
@@ -170,7 +173,7 @@ export const AdminLayout: React.FC = () => {
           ))}
         </nav>
 
-        <div className="space-y-2.5 border-t border-line p-4">
+        <div className="shrink-0 space-y-2.5 border-t border-line p-4">
           <Link
             to="/app"
             className="flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface-soft px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle"
@@ -193,52 +196,70 @@ export const AdminLayout: React.FC = () => {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
-          <Link to="/admin">
-            <BrandLogo className="h-6 w-auto" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeSwitcher compact />
-            <button
-              type="button"
-              onClick={() => setDrawerOpen((o) => !o)}
-              aria-label="Toggle admin menu"
-              className="rounded-lg border border-line p-2"
-            >
-              {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </header>
+        <div className="no-print sticky top-0 z-30 lg:hidden">
+          <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3">
+            <Link to="/admin">
+              <BrandLogo className="h-6 w-auto" />
+            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeSwitcher compact />
+              <button
+                type="button"
+                onClick={() => setDrawerOpen((o) => !o)}
+                aria-label="Toggle admin menu"
+                className="rounded-lg border border-line p-2"
+              >
+                {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
+          </header>
 
-        {drawerOpen && (
-          <div className="border-b border-line bg-surface p-3 lg:hidden">
-            <nav className="space-y-1">
-              {visibleNav.map(({ to, label, end, Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  onClick={() => setDrawerOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                      isActive ? 'bg-tint text-accent' : 'text-ink-muted'
-                    }`
-                  }
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" />
-                    <span>{label}</span>
-                  </span>
-                  {to === '/admin/messages' && openThreadsCount > 0 && (
-                    <span className="font-mono-tabular rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">
-                      {openThreadsCount > 99 ? '99+' : openThreadsCount}
+          {drawerOpen && (
+            <div className="sidebar-scroll max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-line bg-surface p-3 shadow-sm">
+              <nav className="space-y-1">
+                {visibleNav.map(({ to, label, end, Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={() => setDrawerOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
+                        isActive ? 'bg-tint text-accent' : 'text-ink-muted'
+                      }`
+                    }
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4" />
+                      <span>{label}</span>
                     </span>
-                  )}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-        )}
+                    {to === '/admin/messages' && openThreadsCount > 0 && (
+                      <span className="font-mono-tabular rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">
+                        {openThreadsCount > 99 ? '99+' : openThreadsCount}
+                      </span>
+                    )}
+                  </NavLink>
+                ))}
+                <Link
+                  to="/app"
+                  onClick={() => setDrawerOpen(false)}
+                  className="mt-2 flex items-center gap-2.5 rounded-lg border border-line bg-surface-soft px-3 py-2 text-sm font-medium text-ink"
+                >
+                  <Building2 className="h-4 w-4 text-accent" />
+                  <span>Switch to Dealer Portal</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Sign Out</span>
+                </button>
+              </nav>
+            </div>
+          )}
+        </div>
 
         <main className="flex-1 p-5 sm:p-7 lg:p-9">
           <Outlet />
