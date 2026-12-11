@@ -2,20 +2,17 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  BarChart3,
-  Boxes,
   CheckCircle2,
-  Landmark,
   Lock,
-  Megaphone,
-  MessageSquare,
-  PackageSearch,
-  Send,
   ShieldCheck,
-  Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { canViewCostAndSupplierData, ORDERED_ROLE_CODES, ROLE_TEMPLATES } from '../../lib/rbac.ts';
+import {
+  canViewCostAndSupplierData,
+  ORDERED_ROLE_CODES,
+  ROLE_TEMPLATES,
+} from '../../lib/rbac.ts';
+import { calculateWht2025Kobo, type WhtCategory } from '../../lib/accounting.ts';
 import type { StaffRoleCode } from '../../lib/database.types.ts';
 import { useDeviceProfile, type DeviceKind } from '../../lib/deviceDetect.ts';
 import { formatNairaFromKobo } from '../../lib/money.ts';
@@ -34,14 +31,13 @@ const ADMIN_MODULES: Array<{
   label: string;
   short: string;
   route: string;
-  Icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'catalog', label: 'Catalog, Videos & FX', short: 'Catalog', route: '/admin/catalog', Icon: PackageSearch },
-  { id: 'wms', label: 'Stock Intake, QA & Dispatch', short: 'WMS', route: '/admin/wms', Icon: Boxes },
-  { id: 'finance', label: 'Payments, WHT & Accounting', short: 'Finance', route: '/admin/analytics', Icon: Landmark },
-  { id: 'crm', label: 'Clients, CAC, Chat & RMA', short: 'CRM', route: '/admin/crm', Icon: Users },
-  { id: 'marketing', label: 'Marketing & Broadcasts', short: 'Marketing', route: '/admin/marketing', Icon: Megaphone },
-  { id: 'security', label: 'Staff RBAC, Hubs & SOPs', short: 'Security', route: '/admin/security', Icon: ShieldCheck },
+  { id: 'catalog', label: 'Catalog, Specs, Media & FX', short: 'Catalog', route: '/admin/catalog' },
+  { id: 'wms', label: 'Intake, Warehouse & Dispatch', short: 'Warehouse', route: '/admin/wms' },
+  { id: 'finance', label: 'Payments, WHT & Accounting', short: 'Finance', route: '/admin/payments' },
+  { id: 'crm', label: 'Clients, KYB, Chat & RMA', short: 'Clients & CRM', route: '/admin/crm' },
+  { id: 'marketing', label: 'Marketing & Broadcasts', short: 'Marketing', route: '/admin/marketing' },
+  { id: 'security', label: 'Staff RBAC, Hubs & Security', short: 'Security', route: '/admin/security' },
 ];
 
 const ROLE_PRIMARY_MODULES: Record<StaffRoleCode, AdminModuleId[]> = {
@@ -60,133 +56,133 @@ const ROLE_PRIMARY_MODULES: Record<StaffRoleCode, AdminModuleId[]> = {
 
 const HOTSPOTS_CATALOG: GuideHotspot[] = [
   {
-    id: 'prod_sku',
+    id: 'specs_vs_sku',
     stepNumber: 1,
-    title: 'Create Product + SKU Floor Price',
+    title: 'Device Specs vs. SKU Variants',
     summary:
-      'Add the parent product first, then attach SKU variants (storage, color, SIM spec, grade). Every SKU stores a private minimum floor price hidden from buyers and locked against below-floor FX repricing.',
-    mobileTip: 'Switch between "Add Product & SKU" and "Photos & Videos" using the scrollable tab bar at the top.',
-    tabletTip: 'Fill Product and SKU cards side by side, then flip to Photos & Videos.',
-    desktopTip: 'Create the parent model on the left and add variants on the right in one view.',
+      'Device Specs describe the hardware model itself (Display, Processor, Camera, Battery, OS) and appear in a specifications table on the storefront. SKU Variants are each sellable combination you stock and price separately (Storage, Color, Grade, SIM Spec, Packaging).',
+    mobileTip: 'Switch between Device Specs and SKU Variant below to compare what goes in each section.',
+    tabletTip: 'Changing Category when creating a product auto-fills matching spec presets and tracking mode.',
+    desktopTip: 'Every model is created once with its specs, then linked to as many SKU variants as you stock.',
   },
   {
-    id: 'media_vid',
+    id: 'unified_media',
     stepNumber: 2,
-    title: 'WebP Photos + 50 MB Walkaround Videos',
+    title: 'Add Product, Photos & 50 MB Video Together',
     summary:
-      'Photos auto-compress to crisp WebP in your browser before signing with Cloudinary. Under Product Walkaround Video, upload an MP4/MOV/WebM clip up to 50 MB or paste a YouTube link.',
-    mobileTip: 'Record a 20-second tray walkaround on your phone and upload directly (up to 50 MB).',
-    tabletTip: 'Pick multiple tray photos to build a clickable gallery on the buyer product page.',
-    desktopTip: 'Upload studio cover + hub tray photos and attach a walkaround clip in Photos & Videos.',
+      'In Catalog & Pricing -> Add / Edit Product, details, technical specs, gallery photos (auto-compressed to WebP), optional walkaround video (MP4/MOV/WebM up to 50 MB or YouTube link), and the first SKU save in one screen. Click Edit & Media on any existing product to add or delete photos anytime.',
+    mobileTip: 'Select multiple phone photos and attach a walkaround clip before clicking Save once.',
+    tabletTip: 'Existing gallery photos display as thumbnails with one-tap removal when editing.',
+    desktopTip: 'Use Auto-fill on SKU Code to generate clean codes from Brand, Model, Storage, Color, and Grade.',
   },
   {
-    id: 'fx_dryrun',
+    id: 'fx_guard',
     stepNumber: 3,
     title: 'Floor-Protected Master FX Dry-Run',
     summary:
-      'Before updating the NGN/USD exchange rate, inspect the live Dry-Run preview showing every repriced SKU. Any shift above 15% automatically requires explicit Owner confirmation.',
-    mobileTip: 'Drag the simulated FX rate below to watch floor protection clamp prices safely.',
-    tabletTip: 'Review floor-clamped SKU alerts carefully before tapping Commit FX Rate.',
-    desktopTip: 'Use the Dry-Run table to verify margin safety before committing a market FX update.',
+      'In FX & Volume Pricing, enter a proposed NGN/USD rate to preview repricing across all FX-linked SKUs before committing. Any SKU repriced below its hidden Minimum Floor is clamped safely, and shifts over 15% require an explicit confirmation checkbox.',
+    mobileTip: 'Slide the sample NGN/USD rate below to watch floor clamping and the 15% guard trigger.',
+    tabletTip: 'Fixed-NGN SKUs stay untouched when Master FX is updated.',
+    desktopTip: 'Use Copy WhatsApp Price List in the page header after repricing to share live stock.',
   },
 ];
 
 const HOTSPOTS_WMS: GuideHotspot[] = [
   {
-    id: 'grn_scan',
+    id: 'intake',
     stepNumber: 1,
-    title: 'GRN Intake & IMEI / Serial Scan',
+    title: 'Barcode Scanner Device Intake (/admin/procurement)',
     summary:
-      'Phones and laptops enter available stock only through scanned IMEI/serial check-in (GRN). Select the target warehouse hub and bin first so every unit is tracked to its exact shelf.',
-    mobileTip: 'On mobile, tap the IMEI input and type or paste 15-digit IMEIs directly during check-in.',
-    tabletTip: 'Use a Bluetooth barcode scanner paired to your tablet for rapid box intake.',
-    desktopTip: 'Plug in any USB-HID barcode scanner: scanning a box IMEI auto-submits straight into the intake queue.',
+      'Phones and laptops become available stock when scanned in Procurement & Stock In. Pick the SKU Variant, Warehouse, and Bin, then scan the 15-digit IMEI or serial with a USB barcode scanner (or type it) plus optional MET-SEAL-XXXXXX tamper seal and battery %. Storefront stock updates immediately.',
+    mobileTip: 'You can also type IMEIs on a phone or tablet when away from a desk scanner.',
+    tabletTip: 'Audio beeps confirm each valid scan or flag invalid IMEI / seal formats.',
+    desktopTip: 'Focus stays in the scan box automatically after every unit for continuous USB-HID scanning.',
   },
   {
-    id: 'qa_seal',
+    id: 'pick',
     stepNumber: 2,
-    title: '40-Point QA & Holographic Tamper Seal',
+    title: 'Open Shipment & Atomic IMEI Pick (/admin/wms)',
     summary:
-      'QA Technicians verify battery health, True Tone, FaceID/TouchID, carrier unlock, and Activation Lock OFF, then bind a sequential MET-SEAL warranty sticker before moving the unit to Available.',
-    mobileTip: 'Tap Pass QA in the preview to watch the unit status unlock for buyer orders.',
-    tabletTip: 'If a batch shows recurring defects, quarantine the entire GRN lot in one tap.',
-    desktopTip: 'Passing QA automatically increments live storefront available_qty with zero manual edits.',
+      'Paid orders appear in Warehouse & Dispatch. Open a shipment for your hub, select the order line, and scan each physical IMEI/serial. The database blocks wrong SKUs, wrong hubs, or already-allocated units automatically.',
+    mobileTip: 'Pick the active hub at the top of Warehouse & Dispatch so only its bins and stock appear.',
+    tabletTip: 'Split shipments are supported when fulfilling a large order in batches.',
+    desktopTip: 'Manage Warehouse Bins, Inter-Hub Transfers, Company Assets, and Lot Quarantine in the other tabs.',
   },
   {
-    id: 'transfer_handover',
+    id: 'handover',
     stepNumber: 3,
-    title: 'Inter-Hub Transfers & 6-Digit PIN Handover',
+    title: '6-Digit Pickup PIN or Cargo Waybill Handover',
     summary:
-      'Transfer stock between regional hubs (In Transit -> Received). For paid buyer orders, pick exact IMEIs into a shipment; Dispatch Officers verify the buyer 6-digit Pickup PIN before releasing the box.',
-    mobileTip: 'At the pickup counter, enter the runner 6-digit PIN on your phone or tablet to confirm handover.',
-    tabletTip: 'Log interstate carrier name and waybill number right from the Warehouse & Dispatch tab.',
-    desktopTip: 'Segregation of Duties guarantees the staff member who confirmed payment cannot release the counter PIN.',
+      'For hub pickup, click Issue Pickup PIN: the private 6-digit PIN is sent to the buyer portal and email (hidden from warehouse staff). Enter the runner PIN at collection to mark delivered. For local or interstate cargo, record Carrier Name and Waybill Number before marking Dispatched.',
+    mobileTip: 'Never ask a runner to leave without verifying the 6-digit PIN in Warehouse & Dispatch.',
+    tabletTip: 'Buyer receives an automatic email alert as soon as the Pickup PIN is issued.',
+    desktopTip: 'Segregation of Duties prevents non-owner warehouse/dispatch roles from confirming bank payments.',
   },
 ];
 
 const HOTSPOTS_FINANCE: GuideHotspot[] = [
   {
-    id: 'nip_confirm',
+    id: 'transfers',
     stepNumber: 1,
-    title: 'Verify Bank Receipt & Auto-Issue Tax Invoice',
+    title: 'Pending Bank Transfers & Order Holds (/admin/payments)',
     summary:
-      'Match each buyer transfer receipt against your live corporate bank alert (sender name, exact Naira amount, NIP session ID). Confirming the final tranche flips the order to Paid and issues an immutable sequential Tax Invoice.',
-    mobileTip: 'Open the receipt photo full-screen on mobile while checking your bank alert app.',
-    tabletTip: 'Review pending transfer tranches and confirm partial or full payments cleanly.',
-    desktopTip: 'Once confirmed, print the Tax Invoice, Payment Receipt, or Client Account Statement with one click.',
+      'Open Orders & Finance to review buyer transfer proofs via signed private links, verify the unique Transfer Session ID against bank alerts, and Confirm or Reject (auto-emailing the buyer and issuing a Sequential VAT Invoice when paid). In All Orders, staff can extend an unpaid hold by 2 hours or cancel unpaid orders.',
+    mobileTip: 'Always add a clear note before rejecting a receipt so the buyer knows what to re-upload.',
+    tabletTip: 'Use Invoices & Credit Notes to print Tax Invoices, issue VAT Credit Notes, or export NRS VAT CSV.',
+    desktopTip: 'Only Owner accounts can add, pause, or activate corporate settlement bank accounts.',
   },
   {
-    id: 'wht_2025',
+    id: 'wht',
     stepNumber: 2,
-    title: 'OPEX Ledger, Input VAT & Nigerian WHT 2025',
+    title: 'Operating Expenses & NTA 2025 WHT Engine (/admin/analytics)',
     summary:
-      'Record warehouse rent, diesel, logistics, and fees in exact kobo with NTA 2025 Input VAT credits. The Nigerian WHT 2025 engine automatically doubles the WHT rate (2x penalty) whenever a vendor lacks a TIN.',
-    mobileTip: 'Toggle "Vendor has TIN" in the preview to see the statutory 2x WHT rule compute live.',
-    tabletTip: 'Track unremitted WHT deductions and mark them remitted with your NRS/LIRS receipt reference.',
-    desktopTip: 'Operating expenses cannot be deleted (audit-proof); mistakes are safely voided with a mandatory reason.',
+      'Accounting & Expenses tracks P&L, VAT, Operating Expenses, Inventory Aging, and Supplier AP. Nigerian WHT 2025 rates (2% Goods, 5% Professional, 10% Rent for residents) calculate automatically and double to 2x if the vendor TIN is missing.',
+    mobileTip: 'Toggle Vendor TIN below to test the live 2x No-TIN WHT calculation.',
+    tabletTip: 'Mark WHT remitted with the receipt reference once paid to the tax authority.',
+    desktopTip: 'Period filters (30d, 90d, YTD, All) update P&L margins, charts, and CSV exports live.',
   },
   {
-    id: 'exp_approve',
+    id: 'requests',
     stepNumber: 3,
-    title: 'Staff Expense Request -> Approval -> Auto-OPEX',
+    title: 'Staff Hub Expense Requests',
     summary:
-      'Branch Managers and staff submit diesel or repair requests with vendor bank details. When Finance clicks Mark Paid with a transfer reference, the system notifies the requester and posts the OPEX entry automatically.',
-    mobileTip: 'Approve urgent hub requests in seconds from your phone with full bank details visible.',
-    tabletTip: 'Filter pending, approved, and paid expense requests inside Accounting & Expenses.',
-    desktopTip: 'Export monthly VAT, WHT, and Specific-ID P&L summaries cleanly for statutory filing before the 21st.',
+      'Any active staff member can submit hub expense requests (diesel, logistics, repairs) with vendor bank details or reimbursement info. Finance Controller and Owner review, approve, and record the payout reference without exposing full company P&L to other roles.',
+    mobileTip: 'Branch staff can log urgent hub diesel or courier requests right from their phone.',
+    tabletTip: 'Requesters see live status updates and reviewer notes on their submitted requests.',
+    desktopTip: 'Approved payouts automatically flow into the Operating Expenses ledger.',
   },
 ];
 
 const HOTSPOTS_CRM: GuideHotspot[] = [
   {
-    id: 'cac_review',
+    id: 'kyb_dir',
     stepNumber: 1,
-    title: 'Review CAC Documents (Upgrade to 50-Unit Holds)',
+    title: 'CAC / KYB Review & Client Directory (/admin/crm)',
     summary:
-      'Inspect uploaded buyer CAC, TIN, or Director ID securely via short-lived signed Cloudinary links. Approving raises the buyer hold cap to 50 units and sends an automatic email + in-app alert.',
-    mobileTip: 'Pinch-to-zoom the signed CAC document on mobile before tapping Approve or Reject.',
-    tabletTip: 'Enter a clear rejection note if a photo is blurry so the buyer sees exactly what to re-upload.',
-    desktopTip: 'Review pending submissions, adjust open-order hold limits, or clear hold suspension flags in one desk.',
+      'Review uploaded CAC certificates, TIN certificates, or Director IDs via signed private links and Approve or Reject (notifying the buyer in-app and by email). In Client Directory, edit hold limits, apply or clear a 7-day hold cooldown, assign an account rep, revoke pickup runners, or print a Client Statement.',
+    mobileTip: 'Approving CAC automatically unlocks verified business limits (50 units / 5 active orders).',
+    tabletTip: 'Search clients by name, email, phone, or business legal name.',
+    desktopTip: 'Every client profile also tracks immutable CRM notes (Call, WhatsApp, Hub Visit, Follow-Up, Risk Flag).',
   },
   {
-    id: 'rep_notes',
+    id: 'inbox',
     stepNumber: 2,
-    title: 'Assign Account Rep & Log Immutable CRM Notes',
+    title: 'Support Inbox & Proactive Outreach (/admin/messages)',
     summary:
-      'Assign a dedicated staff rep to every wholesale client and record call, WhatsApp, hub visit, or risk notes. CRM notes cannot be deleted so account history survives staff turnover.',
-    mobileTip: 'Log quick call or shop-visit notes right after speaking with a dealer.',
-    tabletTip: 'Filter clients by KYB status and review complete call history before quoting.',
-    desktopTip: 'Download any client Account Statement directly from the Client Directory card.',
+      'Reply to incoming client threads or click New Message to proactively reach any buyer by name/email with an optional email alert. Both staff and buyers can exchange photos, videos up to 50 MB, PDFs, and spreadsheets.',
+    mobileTip: 'The unread Open thread counter displays live beside Support Inbox in your menu.',
+    tabletTip: 'Filter threads by All, Open, Awaiting Buyer, or Resolved.',
+    desktopTip: 'Attachments open via time-limited signed URLs and never expose raw bucket paths.',
   },
   {
-    id: 'support_rma',
+    id: 'rma',
     stepNumber: 3,
-    title: 'Support Inbox (50 MB Media) & Warranty RMA',
+    title: 'Warranty Claims & Restock Demand (/admin/crm)',
     summary:
-      'Customer Support Reps reply to buyer threads and exchange up to 50 MB photos, PDFs, or unboxing videos. QA Techs inspect Warranty RMAs against the 5-criteria untampered checklist.',
-    mobileTip: 'Watch buyer unboxing videos directly inside Support Inbox on your phone.',
-    tabletTip: 'Use the unread badge in the sidebar to clear all open buyer threads before shift close.',
-    desktopTip: 'Close resolved threads cleanly; buyers receive an email + notification alert on every staff reply.',
+      'QA & Repair Techs and authorized managers inspect submitted warranty claims (verifying intact holographic seal and Activation Lock off) and record resolution notes. Check Stock Demand Waitlist for buyer restock requests.',
+    mobileTip: 'Confirm both seal status and Activation Lock status before approving a swap or credit.',
+    tabletTip: 'Warranty eligibility follows grade windows: A+ (90d), A (60d), B (30d), Grade D (none).',
+    desktopTip: 'Restock requests help Procurement prioritize incoming lots.',
   },
 ];
 
@@ -194,483 +190,503 @@ const HOTSPOTS_MARKETING: GuideHotspot[] = [
   {
     id: 'segments',
     stepNumber: 1,
-    title: '8 Live Wholesale Buyer Segments',
+    title: '8 Smart Opted-In Segments (/admin/marketing)',
     summary:
-      'Target only the right buyers (VIP NGN 5M+, CAC-Verified Dealers, Dormant 30d Reactivation, Restock Waitlist, or Account Type). Bounced or unsubscribed addresses are excluded automatically.',
-    mobileTip: 'Tap any segment chip to inspect exact reachable buyer counts before drafting.',
-    tabletTip: 'Check live open rate, click rate, and campaign ROI cards at the top of the workspace.',
-    desktopTip: 'Combine Restock Waitlist segments with newly cleared container stock for instant conversions.',
+      'Target campaigns to All Subscribed, Verified Resellers, VIP Buyers, Dormant (30+ days), Restock Waitlist, Dealers, Corporate Buyers, or Individual Buyers. Opted-out and bounced contacts are excluded automatically.',
+    mobileTip: 'Tap any segment chip below to see how audience targeting filters automatically.',
+    tabletTip: 'Create percentage or fixed-Naira promo codes linked to campaigns under Promo Codes.',
+    desktopTip: 'Marketing & Growth Manager can run campaigns without seeing supplier costs or P&L.',
   },
   {
-    id: 'test_send',
+    id: 'broadcast',
     stepNumber: 2,
-    title: 'Always Send Test Email Before Live Broadcast',
+    title: 'Send Test Email Before Live Resend Broadcast',
     summary:
-      'Draft your branded stock alert, click Send Test Email to check formatting and CTA links in your own inbox first, then click Launch Broadcast to send via mail.myelectrade.com + in-app alerts.',
-    mobileTip: 'Preview the test email right in your phone mail app so you verify mobile readability.',
-    tabletTip: 'Resend webhooks automatically track delivered, opened, clicked, and bounced status.',
-    desktopTip: 'Every broadcast logs recipient delivery rows and writes an entry to the immutable Audit Log.',
-  },
-  {
-    id: 'promos_score',
-    stepNumber: 3,
-    title: 'Floor-Safe Promo Codes & 0-100 Buyer Scoring',
-    summary:
-      'Create percentage or fixed-Naira wholesale promo codes with minimum order floors and max uses. Use the 0-100 Buyer Score tab (Hot 75+, Warm 50-74, Active, Cold) to prioritize follow-ups.',
-    mobileTip: 'Toggle promo codes active or inactive in one tap without touching catalog prices.',
-    tabletTip: 'Review Hot (75+) accounts weekly with Sales & Account Managers.',
-    desktopTip: 'Marketing Managers are strictly isolated from unit landed costs, bank confirmations, and supplier vaults.',
+      'Save a campaign draft, send a preview email to your own inbox first, and then trigger the live Resend broadcast (optionally creating an in-app notification too). Resend webhooks track delivered, opens, clicks, and suppress bounces automatically.',
+    mobileTip: 'Always verify links and formatting in your test email before clicking Send Broadcast.',
+    tabletTip: 'Campaign Overview tracks delivery, open rate, click rate, and attributed paid orders.',
+    desktopTip: 'Use the Buyer Scoring tab (0 to 100) to spot VIP buyers and dormant accounts needing follow-up.',
   },
 ];
 
 const HOTSPOTS_SECURITY: GuideHotspot[] = [
   {
-    id: 'role_preview',
+    id: 'rbac',
     stepNumber: 1,
-    title: 'Preview All 11 Role Permissions Before Assigning',
+    title: 'Promote Staff, Role Preview & Segregation of Duties',
     summary:
-      'Before promoting any staff member, pick a role to inspect its exact allowed pages, responsibilities, and hard restrictions in plain English. Last-Owner protection blocks accidentally locking yourself out.',
-    mobileTip: 'Scroll the Role Explorer cards to compare any of the 11 ERP roles before assigning.',
-    tabletTip: 'Assign or revoke extra roles and deactivate staff instantly with mandatory audit reasons.',
-    desktopTip: 'Remember Segregation of Duties: Finance payment confirmation cannot combine with Warehouse dispatch.',
+      'In Staff & Settings (/admin/security), promote any signed-in email to staff, preview any of the 11 roles before assigning, and attach one or more warehouse hubs. Database triggers block non-owners from combining physical pick/dispatch with payment confirmation, or cycle counts with write-off approval.',
+    mobileTip: 'Use the Role Inspector above on this guide or inside Staff & Settings before assigning a role.',
+    tabletTip: 'The last active Owner account is protected against accidental deactivation.',
+    desktopTip: 'Deactivating a staff member revokes ERP access immediately while preserving audit history.',
   },
   {
-    id: 'multi_hub',
+    id: 'hubs_gov',
     stepNumber: 2,
-    title: 'Multi-Warehouse Locations & Staff Scoping',
+    title: 'Multi-Hub Setup, Governance, MFA & Audit Log',
     summary:
-      'Open new regional fulfillment hubs (e.g., Abuja, Port Harcourt, Kano) under Warehouses. Each new hub auto-seeds 5 operational bins, and you can scope staff members to specific hubs.',
-    mobileTip: 'Toggle regional warehouses active or assign hub access chips right from Staff & Settings.',
-    tabletTip: 'Add new city hubs anytime; active hubs immediately appear in buyer checkout.',
-    desktopTip: 'Every staff assignment, hub creation, and role change records an immutable Audit Log trail.',
-  },
-  {
-    id: 'sops_audit',
-    stepNumber: 3,
-    title: 'Editable Role SOPs & Immutable Audit Log',
-    summary:
-      'Owners can customize the daily checklist, workflow steps, and SLA targets for every role. Staff automatically see their live Role SOP right on their Operations Overview dashboard.',
-    mobileTip: 'Review Audit Log entries anytime to spot overrides, voided expenses, or access edits.',
-    tabletTip: 'Edit a role SOP playbook once and every staff member holding that role sees the update live.',
-    desktopTip: 'Auditors hold Read-Only access to export VAT registers, P&L packs, and Audit Logs independently.',
+      'Open new warehouse locations in Warehouses, configure Governance Mode (Solo Owner vs. Dual Control), VAT mode (7.5% Standard vs. Small Company Exempt), TOTP authenticator MFA, and Owner-editable Role SOPs. Admin sessions auto-lock after 30 minutes of inactivity, and all changes write to the immutable Audit Log.',
+    mobileTip: 'Lock screen requires signing in again after 30 minutes idle.',
+    tabletTip: 'Review Audit Log entries anytime (Read-Only Auditors also have full read access).',
+    desktopTip: 'Export Audit Log records or customize each role daily checklist under Role Templates & SOPs.',
   },
 ];
 
 export const AdminGuidePage: React.FC = () => {
-  const { staffRoles } = useAuth();
+  const { staffRoles, staffMember } = useAuth();
   const device = useDeviceProfile();
-
   const [deviceOverride, setDeviceOverride] = useState<'auto' | DeviceKind>('auto');
   const effectiveDevice: DeviceKind =
     deviceOverride === 'auto' ? device.detectedDevice : deviceOverride;
-  const isCompactFrame = effectiveDevice === 'mobile';
+  const isCompact = effectiveDevice === 'mobile';
 
-  const initialRole: StaffRoleCode =
-    staffRoles[0] && ROLE_TEMPLATES[staffRoles[0]] ? staffRoles[0] : 'owner';
-  const [selectedRole, setSelectedRole] = useState<StaffRoleCode>(initialRole);
+  const primaryRole: StaffRoleCode = staffRoles[0] ?? 'owner';
+  const [selectedRole, setSelectedRole] = useState<StaffRoleCode>(primaryRole);
   const [activeModule, setActiveModule] = useState<AdminModuleId>(
-    ROLE_PRIMARY_MODULES[initialRole]?.[0] ?? 'catalog'
+    ROLE_PRIMARY_MODULES[primaryRole]?.[0] ?? 'catalog'
   );
 
-  // Module 1: Catalog & FX sandbox
-  const [hsCat, setHsCat] = useState('prod_sku');
-  const [simFxRate, setSimFxRate] = useState(1600);
+  // Module 1: Catalog & FX sandbox state
+  const [hsCatalog, setHsCatalog] = useState('specs_vs_sku');
+  const [demoSpecView, setDemoSpecView] = useState<'specs' | 'sku'>('specs');
+  const [demoFxNaira, setDemoFxNaira] = useState(1600);
 
-  // Module 2: WMS sandbox
-  const [hsWms, setHsWms] = useState('grn_scan');
-  const [simUnitStage, setSimUnitStage] = useState<0 | 1 | 2 | 3>(0);
+  // Module 2: WMS sandbox state
+  const [hsWms, setHsWms] = useState('intake');
+  const [demoWmsStage, setDemoWmsStage] = useState<'intake' | 'pick' | 'pin'>('intake');
 
-  // Module 3: Finance & WHT sandbox
-  const [hsFin, setHsFin] = useState('nip_confirm');
-  const [simVendorHasTin, setSimVendorHasTin] = useState(true);
-  const [simExpPaid, setSimExpPaid] = useState(false);
+  // Module 3: Finance & WHT 2025 sandbox state
+  const [hsFin, setHsFin] = useState('transfers');
+  const [demoWhtCat, setDemoWhtCat] = useState<WhtCategory>('professional');
+  const [demoHasTin, setDemoHasTin] = useState(true);
 
-  // Module 4: CRM & Support sandbox
-  const [hsCrm, setHsCrm] = useState('cac_review');
-  const [simDealerVerified, setSimDealerVerified] = useState(false);
-  const [simNoteCount, setSimNoteCount] = useState(2);
+  // Module 4: CRM sandbox state
+  const [hsCrm, setHsCrm] = useState('kyb_dir');
 
-  // Module 5: Marketing sandbox
+  // Module 5: Marketing sandbox state
   const [hsMkt, setHsMkt] = useState('segments');
-  const [simSegment, setSimSegment] = useState<'vip' | 'verified' | 'dormant' | 'waitlist'>('vip');
-  const [simTestSent, setSimTestSent] = useState(false);
+  const [demoSegment, setDemoSegment] = useState('verified_resellers');
 
-  // Module 6: Security & SOP sandbox
-  const [hsSec, setHsSec] = useState('role_preview');
-  const [simPreviewHubs, setSimPreviewHubs] = useState<string[]>(['Primary Hub']);
+  // Module 6: Security sandbox state
+  const [hsSec, setHsSec] = useState('rbac');
 
   const roleTemplate = ROLE_TEMPLATES[selectedRole];
   const recommendedModules = ROLE_PRIMARY_MODULES[selectedRole] ?? ['catalog'];
-  const isUserOwnRole = staffRoles.includes(selectedRole);
+  const roleCanViewCosts = canViewCostAndSupplierData([selectedRole]);
 
-  // Simulated FX calculation (USD 800 base, floor NGN 1,240,000)
-  const simFxShiftPct = Math.round(((simFxRate - 1600) / 1600) * 100);
-  const simRawPriceKobo = 800 * simFxRate * 100;
-  const simFloorKobo = 124_000_000;
-  const simEffectivePriceKobo = Math.max(simRawPriceKobo, simFloorKobo);
-  const simFloorClamped = simRawPriceKobo < simFloorKobo;
+  // Real FX math preview (base $780, floor NGN 1,150,000, current rate NGN 1,600)
+  const fxSim = useMemo(() => {
+    const baseUsd = 780;
+    const oldRate = 1600;
+    const floorNaira = 1_150_000;
+    const rawNaira = Math.round(baseUsd * demoFxNaira);
+    const clamped = rawNaira < floorNaira;
+    const finalNaira = Math.max(floorNaira, rawNaira);
+    const pctShift = Math.abs(((demoFxNaira - oldRate) / oldRate) * 100);
+    return {
+      finalKobo: finalNaira * 100,
+      clamped,
+      pctShift: pctShift.toFixed(1),
+      requiresConfirm: pctShift > 15,
+    };
+  }, [demoFxNaira]);
 
-  // Simulated WHT 2025 calculation (Professional Service NGN 500,000 -> 5% with TIN, 10% without TIN)
-  const simWhtPct = simVendorHasTin ? 5 : 10;
-  const simWhtKobo = Math.round((50_000_000 * simWhtPct) / 100);
-  const simNetPayableKobo = 50_000_000 - simWhtKobo;
-
-  const wmsStages = useMemo(
-    () => [
-      { label: '1. GRN Scanned', desc: 'IMEI 354829104482190 logged into Intake QA Bin' },
-      { label: '2. QA Passed + Sealed', desc: '40-point check passed, MET-SEAL-00419 bound -> Storefront Qty +1' },
-      { label: '3. Inter-Hub Transfer', desc: 'In Transit to Regional Hub -> Destination confirmed receipt' },
-      { label: '4. Picked & PIN Released', desc: 'Runner 6-digit Pickup PIN verified -> Status: Dispatched' },
-    ],
-    []
+  // Real NTA 2025 WHT calculation using production accounting engine
+  const whtSim = useMemo(
+    () =>
+      calculateWht2025Kobo({
+        netAmountKobo: 500_000_00,
+        inputVatKobo: 0,
+        whtCategory: demoWhtCat,
+        hasVendorTin: demoHasTin,
+        isResident: true,
+      }),
+    [demoWhtCat, demoHasTin]
   );
 
-  const handleSelectRole = (code: StaffRoleCode) => {
-    setSelectedRole(code);
-    const firstMod = ROLE_PRIMARY_MODULES[code]?.[0];
-    if (firstMod) setActiveModule(firstMod);
-  };
+  const activeModuleMeta =
+    ADMIN_MODULES.find((m) => m.id === activeModule) ?? ADMIN_MODULES[0];
 
   return (
-    <div className="space-y-6">
-      {/* Header + Detected Device Card */}
-      <div className="rounded-2xl border border-inverse-border bg-[#0A0D12] p-5 text-white sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#10B981]">
-              Interactive Staff &amp; Admin ERP Playbook
-            </p>
-            <h1 className="mt-1.5 text-2xl font-bold text-white sm:text-3xl">
-              Role-by-Role Guide &amp; Clickable ERP Screens
-            </h1>
-            <p className="mt-2 text-sm text-slate-300">
-              Select any of the 11 official ERP roles below to see exact boundaries, pages, and
-              interactive sandbox screens you can click through safely without touching live data.
-            </p>
+    <div className="mx-auto max-w-6xl space-y-8">
+      {/* Clean Light Editorial Header (No unnecessary black hero box) */}
+      <div className="flex flex-col justify-between gap-4 border-b border-line pb-6 md:flex-row md:items-end">
+        <div className="max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <span className="font-medium text-accent">Staff &amp; Role Guide</span>
+            <span>/</span>
+            <span>Your role: {ROLE_TEMPLATES[primaryRole]?.label ?? primaryRole}</span>
+            {staffMember?.staff_code && (
+              <>
+                <span>/</span>
+                <span className="font-mono-tabular">{staffMember.staff_code}</span>
+              </>
+            )}
+            <span>/</span>
+            <span>Device: {device.deviceLabel}</span>
           </div>
-          <div className="w-full rounded-xl border border-white/15 bg-[#12161F] p-4 sm:w-auto sm:min-w-[270px]">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-400">Your Device</span>
-              <span className="rounded bg-[#10B981]/15 px-2 py-0.5 font-mono-tabular font-semibold text-[#34D399]">
-                {device.deviceLabel}
-              </span>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">{device.navHint}</p>
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-white/10 pt-3">
-              <Link to="/guide">
-                <Button size="sm" variant="secondary">
-                  View Client Guide
-                </Button>
-              </Link>
-              <Link to="/admin">
-                <Button size="sm" variant="accent">
-                  Overview
-                </Button>
-              </Link>
-            </div>
-          </div>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            ERP Operations &amp; 11-Role Handbook
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+            Inspect what each of the 11 staff roles can and cannot access, then click through the
+            interactive module previews below to practice every workflow safely.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={activeModuleMeta.route}>
+            <Button size="sm">
+              <span>Open {activeModuleMeta.short}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+          <Link to="/guide">
+            <Button size="sm" variant="secondary">
+              Buyer Guide
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* SECTION 1: ALL 11 ROLES SELECTOR & LIVE BOUNDARY PLAYBOOK */}
-      <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* SECTION 1: 11-ROLE INSPECTOR (Direct from ROLE_TEMPLATES) */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-ink">1. Choose an ERP Role (All 11 Roles)</h2>
+            <h2 className="text-base font-bold text-ink">1. Role Permissions &amp; Boundaries</h2>
             <p className="text-xs text-ink-muted">
-              Your signed-in role is pre-selected. Click any role to inspect its exact duties and
-              restrictions.
+              Select any of the 11 ERP roles to see its exact pages, duties, and security limits.
             </p>
           </div>
-          {isUserOwnRole && <StatusBadge tone="success">Your Active Role</StatusBadge>}
+          {selectedRole !== primaryRole && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedRole(primaryRole);
+                setActiveModule(ROLE_PRIMARY_MODULES[primaryRole]?.[0] ?? 'catalog');
+              }}
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              Reset to my role ({ROLE_TEMPLATES[primaryRole]?.label})
+            </button>
+          )}
         </div>
 
-        {/* Scrollable / Wrapping Role Pills */}
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
+        {/* Clean Role Switcher Strip */}
+        <div className="flex flex-wrap gap-1.5">
           {ORDERED_ROLE_CODES.map((code) => {
-            const tmpl = ROLE_TEMPLATES[code];
-            const active = selectedRole === code;
-            const mine = staffRoles.includes(code);
+            const tpl = ROLE_TEMPLATES[code];
+            const isSelected = selectedRole === code;
+            const isMine = staffRoles.includes(code);
             return (
               <button
                 key={code}
                 type="button"
-                onClick={() => handleSelectRole(code)}
-                className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? 'border-accent bg-accent text-white shadow-sm'
-                    : mine
-                      ? 'border-accent/50 bg-tint text-accent hover:bg-tint/80'
-                      : 'border-line bg-surface-soft text-ink-muted hover:border-line-strong hover:text-ink'
+                onClick={() => {
+                  setSelectedRole(code);
+                  const rec = ROLE_PRIMARY_MODULES[code];
+                  if (rec && !rec.includes(activeModule)) {
+                    setActiveModule(rec[0]);
+                  }
+                }}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  isSelected
+                    ? 'border-brand bg-brand text-brand-ink'
+                    : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
                 }`}
               >
-                {tmpl.label}
-                {mine ? ' (You)' : ''}
+                <span>{tpl.label}</span>
+                {isMine && (
+                  <span className={`ml-1.5 text-[10px] ${isSelected ? 'opacity-80' : 'text-accent'}`}>
+                    (You)
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Selected Role Playbook Breakdown */}
-        <div className="mt-5 grid gap-4 rounded-xl border border-line bg-surface-soft p-4 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-5">
-            <div>
+        {/* Selected Role Details Card */}
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-5">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-bold text-ink">{roleTemplate.label}</h3>
-                <span className="rounded bg-surface px-2 py-0.5 font-mono-tabular text-[11px] text-ink-muted">
+                <span className="rounded bg-surface-soft px-2 py-0.5 font-mono-tabular text-[11px] text-ink-muted">
                   {roleTemplate.code}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                {roleTemplate.description}
-              </p>
-            </div>
-            <div className="rounded-lg border border-line bg-surface p-3 text-xs">
-              <div className="font-semibold text-ink">Best For</div>
-              <p className="mt-0.5 text-ink-muted">{roleTemplate.bestFor}</p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <StatusBadge tone={canViewCostAndSupplierData([selectedRole]) ? 'info' : 'neutral'}>
-                {canViewCostAndSupplierData([selectedRole])
-                  ? 'Can View Unit Costs & P&L'
-                  : 'Unit Costs Hidden'}
-              </StatusBadge>
-              <StatusBadge tone="neutral">
-                {roleTemplate.permissions.includes('*')
-                  ? 'Full System Authority'
-                  : `${roleTemplate.permissions.length} Permissions`}
-              </StatusBadge>
-            </div>
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                Relevant Walkthrough Modules
+              <p className="text-xs leading-relaxed text-ink-muted">{roleTemplate.description}</p>
+              <div className="rounded-lg bg-surface-soft p-3 text-xs">
+                <span className="font-semibold text-ink">Best for: </span>
+                <span className="text-ink-muted">{roleTemplate.bestFor}</span>
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {recommendedModules.map((modId) => {
-                  const mod = ADMIN_MODULES.find((m) => m.id === modId);
-                  if (!mod) return null;
-                  return (
-                    <button
-                      key={modId}
-                      type="button"
-                      onClick={() => setActiveModule(modId)}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        activeModule === modId
-                          ? 'border-accent bg-tint text-accent'
-                          : 'border-line bg-surface text-ink hover:border-line-strong'
-                      }`}
-                    >
-                      <mod.Icon className="h-3.5 w-3.5" />
-                      <span>{mod.short}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap gap-1.5">
+                <StatusBadge tone={roleCanViewCosts ? 'info' : 'neutral'}>
+                  {roleCanViewCosts ? 'Can view unit costs & P&L' : 'Unit costs & supplier vault hidden'}
+                </StatusBadge>
+                <StatusBadge tone="neutral">
+                  {roleTemplate.permissions.includes('*')
+                    ? 'Full authority'
+                    : `${roleTemplate.permissions.length} permissions`}
+                </StatusBadge>
               </div>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-            <div className="rounded-xl border border-line bg-surface p-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-accent">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>What This Role Does</span>
-              </div>
-              <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-ink-muted">
-                {roleTemplate.keyResponsibilities.map((item) => (
-                  <li key={item} className="flex gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3 border-t border-line pt-2.5">
-                <div className="text-[11px] font-semibold text-ink">Allowed ERP Screens</div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {roleTemplate.canAccessPages.map((pg) => (
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Allowed ERP Pages
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {roleTemplate.canAccessPages.map((page) => (
                     <span
-                      key={pg}
-                      className="rounded border border-line bg-surface-soft px-2 py-0.5 text-[11px] text-ink-muted"
+                      key={page}
+                      className="rounded-md border border-line bg-surface-soft px-2 py-0.5 text-[11px] text-ink"
                     >
-                      {pg}
+                      {page}
                     </span>
                   ))}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400">
-                <Lock className="h-4 w-4" />
-                <span>Strict Security Boundaries</span>
+            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+              <div className="rounded-lg border border-line bg-surface-soft/50 p-4">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Key Responsibilities</span>
+                </div>
+                <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-ink-muted">
+                  {roleTemplate.keyResponsibilities.map((item) => (
+                    <li key={item} className="flex gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-ink-muted">
-                {roleTemplate.restrictions.map((item) => (
-                  <li key={item} className="flex gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500/70" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+
+              <div className="rounded-lg border border-line bg-surface-soft/50 p-4">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <Lock className="h-4 w-4 text-amber-600" />
+                  <span>Built-In Restrictions</span>
+                </div>
+                <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-ink-muted">
+                  {roleTemplate.restrictions.map((item) => (
+                    <li key={item} className="flex gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* SECTION 2: INTERACTIVE ERP MODULE WALKTHROUGHS */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-ink">
-              2. Interactive ERP Module Walkthroughs
-            </h2>
-            <p className="text-xs text-ink-muted">
-              Switch modules below and click controls inside each screen to practice safely.
-            </p>
-          </div>
-          {(() => {
-            const cur = ADMIN_MODULES.find((m) => m.id === activeModule);
-            if (!cur) return null;
-            return (
-              <Link to={cur.route}>
-                <Button size="sm" variant="secondary">
-                  <span>Open Real {cur.short} Page</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            );
-          })()}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-ink">2. Interactive ERP Module Walkthroughs</h2>
+          <p className="text-xs text-ink-muted">
+            Modules relevant to {roleTemplate.label} are marked with a dot. Click around safely; nothing changes live data.
+          </p>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {ADMIN_MODULES.map((m) => {
-            const active = activeModule === m.id;
-            const isRec = recommendedModules.includes(m.id);
+        <nav
+          aria-label="ERP guide modules"
+          className="flex gap-1.5 overflow-x-auto border-b border-line pb-3"
+        >
+          {ADMIN_MODULES.map((mod) => {
+            const active = activeModule === mod.id;
+            const relevant = recommendedModules.includes(mod.id);
             return (
               <button
-                key={m.id}
+                key={mod.id}
                 type="button"
-                onClick={() => setActiveModule(m.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all ${
+                onClick={() => setActiveModule(mod.id)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
                   active
-                    ? 'border-accent bg-brand text-brand-ink shadow-sm'
-                    : isRec
-                      ? 'border-accent/40 bg-tint/60 text-accent hover:bg-tint'
-                      : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
+                    ? 'bg-brand text-brand-ink'
+                    : 'text-ink-muted hover:bg-surface-soft hover:text-ink'
                 }`}
               >
-                <m.Icon className="h-4 w-4" />
-                <span className="sm:hidden">{m.short}</span>
-                <span className="hidden sm:inline">{m.label}</span>
+                {relevant && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-emerald-300' : 'bg-accent'}`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{mod.label}</span>
               </button>
             );
           })}
-        </div>
+        </nav>
 
-        {/* MODULE 1: CATALOG, VIDEOS & MASTER FX */}
+        {/* MODULE 1: UNIFIED CATALOG, SPECS, MEDIA & FX */}
         {activeModule === 'catalog' && (
           <InteractiveScreenFrame
-            screenTitle="Catalog, 50 MB Videos & Master FX Engine"
-            routeBadge="/admin/catalog"
+            screenTitle="Unified Product Studio (Specs, Photos/Video, SKUs) & Master FX"
+            routeBadge="myelectrade.com/admin/catalog"
             effectiveDevice={effectiveDevice}
             detectedDevice={device.detectedDevice}
             deviceOverride={deviceOverride}
             onDeviceOverrideChange={setDeviceOverride}
             hotspots={HOTSPOTS_CATALOG}
-            activeHotspotId={hsCat}
-            onSelectHotspot={setHsCat}
+            activeHotspotId={hsCatalog}
+            onSelectHotspot={setHsCatalog}
           >
-            <div className="space-y-3.5">
-              <div className={`grid gap-3 ${isCompactFrame ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                <div
-                  className={`rounded-xl border p-3.5 transition-colors ${
-                    hsCat === 'prod_sku' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-ink">1. Product + Private Floor Price</div>
-                    <HotspotBadge
-                      stepNumber={1}
-                      active={hsCat === 'prod_sku'}
-                      label="Product and Floor"
-                      onClick={() => setHsCat('prod_sku')}
-                    />
-                  </div>
-                  <div className="mt-2 space-y-1 text-xs text-ink-muted">
-                    <div>SKU: <strong className="font-mono-tabular text-ink">IP15PM-256-NAT-GA</strong></div>
-                    <div>USD Base: <strong className="font-mono-tabular text-ink">$800</strong></div>
-                    <div>Private Min Floor: <strong className="font-mono-tabular text-accent">NGN 1,240,000</strong> (Hidden from buyers)</div>
-                  </div>
-                </div>
-
-                <div
-                  className={`rounded-xl border p-3.5 transition-colors ${
-                    hsCat === 'media_vid' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-ink">2. Photos &amp; 50 MB Walkaround Video</div>
-                    <HotspotBadge
-                      stepNumber={2}
-                      active={hsCat === 'media_vid'}
-                      label="Photos and Videos"
-                      onClick={() => setHsCat('media_vid')}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs text-ink-muted">
-                    Photos compress to ~100 KB WebP automatically. Upload MP4/MOV/WebM clips up to
-                    50 MB directly to Cloudinary or paste a YouTube URL.
-                  </p>
-                </div>
-              </div>
-
-              {/* Interactive FX Dry-Run Simulator */}
+            <div className="space-y-4">
+              {/* 1. Specs vs SKU Interactive Switcher */}
               <div
-                className={`rounded-xl border p-4 transition-colors ${
-                  hsCat === 'fx_dryrun' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`space-y-3 rounded-lg border p-3.5 transition-colors ${
+                  hsCatalog === 'specs_vs_sku' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <HotspotBadge
-                      stepNumber={3}
-                      active={hsCat === 'fx_dryrun'}
-                      label="FX Dry Run"
-                      onClick={() => setHsCat('fx_dryrun')}
-                    />
-                    <span className="text-xs font-bold text-ink">
-                      Master FX Dry-Run Simulator (Drag rate to test floor lock)
-                    </span>
+                  <div className="inline-flex rounded-lg border border-line bg-surface-soft p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDemoSpecView('specs');
+                        setHsCatalog('specs_vs_sku');
+                      }}
+                      className={`rounded-md px-2.5 py-1 font-medium ${
+                        demoSpecView === 'specs' ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted'
+                      }`}
+                    >
+                      Device Specs (Model)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDemoSpecView('sku');
+                        setHsCatalog('specs_vs_sku');
+                      }}
+                      className={`rounded-md px-2.5 py-1 font-medium ${
+                        demoSpecView === 'sku' ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted'
+                      }`}
+                    >
+                      SKU Variants (Sellable Options)
+                    </button>
                   </div>
-                  <span className="font-mono-tabular text-xs font-bold text-accent">
-                    NGN {simFxRate.toLocaleString()} / USD ({simFxShiftPct >= 0 ? `+${simFxShiftPct}%` : `${simFxShiftPct}%`})
-                  </span>
+                  <HotspotBadge
+                    stepNumber={1}
+                    active={hsCatalog === 'specs_vs_sku'}
+                    label="Device specs vs SKU variants"
+                    onClick={() => setHsCatalog('specs_vs_sku')}
+                  />
                 </div>
-                <input
-                  type="range"
-                  min={1300}
-                  max={2000}
-                  step={20}
-                  value={simFxRate}
-                  onChange={(e) => {
-                    setSimFxRate(parseInt(e.target.value, 10));
-                    setHsCat('fx_dryrun');
-                  }}
-                  aria-label="Simulated FX Rate"
-                  className="mt-3 w-full cursor-pointer accent-[#059669]"
-                />
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-soft p-3 text-xs">
-                  <div>
-                    <div className="text-[11px] text-ink-muted">Resulting Storefront Price</div>
-                    <div className="font-mono-tabular text-sm font-bold text-ink">
-                      {formatNairaFromKobo(simEffectivePriceKobo)}
+
+                {demoSpecView === 'specs' ? (
+                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                    <div className="rounded-lg bg-surface-soft px-3 py-2">
+                      <span className="text-ink-muted">Display: </span>
+                      <span className="font-medium text-ink">6.7-inch OLED 120Hz</span>
+                    </div>
+                    <div className="rounded-lg bg-surface-soft px-3 py-2">
+                      <span className="text-ink-muted">Processor: </span>
+                      <span className="font-medium text-ink">Apple A17 Pro</span>
+                    </div>
+                    <div className="rounded-lg bg-surface-soft px-3 py-2">
+                      <span className="text-ink-muted">Camera: </span>
+                      <span className="font-medium text-ink">48MP Main + 5x Telephoto</span>
+                    </div>
+                    <div className="rounded-lg bg-surface-soft px-3 py-2">
+                      <span className="text-ink-muted">Battery: </span>
+                      <span className="font-medium text-ink">4422 mAh (85%+ QA health)</span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {simFloorClamped && <StatusBadge tone="warning">Clamped to Floor Price</StatusBadge>}
-                    {Math.abs(simFxShiftPct) > 15 && (
-                      <StatusBadge tone="danger">Over 15% Shift: Owner Confirm Required</StatusBadge>
+                ) : (
+                  <div className="divide-y divide-line rounded-lg border border-line bg-surface-soft text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <div>
+                        <span className="font-mono-tabular font-semibold text-ink">APL-IP15PM-256GB-NAT-GA</span>
+                        <span className="ml-2 text-ink-muted">256GB / Natural Titanium / Grade A / Device Only</span>
+                      </div>
+                      <span className="font-mono-tabular font-semibold text-ink">NGN 1,248,000</span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <div>
+                        <span className="font-mono-tabular font-semibold text-ink">APL-IP15PM-512GB-BLK-BN</span>
+                        <span className="ml-2 text-ink-muted">512GB / Black Titanium / Brand New / Factory Sealed</span>
+                      </div>
+                      <span className="font-mono-tabular font-semibold text-ink">NGN 1,560,000</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Unified Photos + 50 MB Video */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsCatalog === 'unified_media' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
+                }`}
+              >
+                <div>
+                  <div className="font-semibold text-ink">
+                    Photos &amp; Walkaround Video (Inside the Same Add / Edit Product Screen)
+                  </div>
+                  <p className="mt-0.5 text-ink-muted">
+                    Select multiple photos (auto-WebP) and upload an MP4/MOV/WebM clip (up to 50 MB) or YouTube link before clicking Save once.
+                  </p>
+                </div>
+                <HotspotBadge
+                  stepNumber={2}
+                  active={hsCatalog === 'unified_media'}
+                  label="Unified photos and video upload"
+                  onClick={() => setHsCatalog('unified_media')}
+                />
+              </div>
+
+              {/* 3. Live FX Dry-Run Slider */}
+              <div
+                className={`space-y-2.5 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsCatalog === 'fx_guard' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-ink">
+                    Master FX Dry-Run Preview (Base USD 780 / Hidden Floor NGN 1,150,000)
+                  </span>
+                  <HotspotBadge
+                    stepNumber={3}
+                    active={hsCatalog === 'fx_guard'}
+                    label="Master FX dry-run and floor guard"
+                    onClick={() => setHsCatalog('fx_guard')}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="range"
+                    min={1200}
+                    max={2100}
+                    step={25}
+                    value={demoFxNaira}
+                    onChange={(e) => {
+                      setDemoFxNaira(Number(e.target.value));
+                      setHsCatalog('fx_guard');
+                    }}
+                    aria-label="Simulated NGN per USD rate"
+                    className="flex-1 accent-emerald-600"
+                  />
+                  <span className="font-mono-tabular font-bold text-ink">
+                    NGN {demoFxNaira.toLocaleString('en-NG')} / USD
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-soft px-3 py-2">
+                  <div>
+                    <span className="text-ink-muted">Proposed SKU Price: </span>
+                    <span className="font-mono-tabular font-bold text-ink">
+                      {formatNairaFromKobo(fxSim.finalKobo)}
+                    </span>
+                    <span className="ml-2 text-ink-muted">({fxSim.pctShift}% shift)</span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {fxSim.clamped && <StatusBadge tone="warning">Clamped to Floor</StatusBadge>}
+                    {fxSim.requiresConfirm && (
+                      <StatusBadge tone="danger">Over 15%: Confirmation Required</StatusBadge>
                     )}
-                    {!simFloorClamped && Math.abs(simFxShiftPct) <= 15 && (
+                    {!fxSim.clamped && !fxSim.requiresConfirm && (
                       <StatusBadge tone="success">Safe to Commit</StatusBadge>
                     )}
                   </div>
@@ -680,11 +696,11 @@ export const AdminGuidePage: React.FC = () => {
           </InteractiveScreenFrame>
         )}
 
-        {/* MODULE 2: PROCUREMENT, QA & MULTI-WAREHOUSE WMS */}
+        {/* MODULE 2: PROCUREMENT INTAKE & WMS DISPATCH */}
         {activeModule === 'wms' && (
           <InteractiveScreenFrame
-            screenTitle="Serialized Unit Lifecycle: Intake -> QA -> Hub Transfer -> PIN Handover"
-            routeBadge="/admin/procurement -> /admin/wms"
+            screenTitle="Serialized Barcode Intake, Picking & Hub Handover"
+            routeBadge="myelectrade.com/admin/procurement & /admin/wms"
             effectiveDevice={effectiveDevice}
             detectedDevice={device.detectedDevice}
             deviceOverride={deviceOverride}
@@ -694,75 +710,79 @@ export const AdminGuidePage: React.FC = () => {
             onSelectHotspot={setHsWms}
           >
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3.5">
-                <div>
-                  <div className="font-mono-tabular text-xs font-bold text-ink">
-                    Unit IMEI: 354829104482190
-                  </div>
-                  <div className="text-[11px] text-ink-muted">
-                    Click any lifecycle step below to see what happens in the ERP
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <HotspotBadge stepNumber={1} active={hsWms === 'grn_scan'} label="GRN Scan" onClick={() => { setHsWms('grn_scan'); setSimUnitStage(0); }} />
-                  <HotspotBadge stepNumber={2} active={hsWms === 'qa_seal'} label="QA and Seal" onClick={() => { setHsWms('qa_seal'); setSimUnitStage(1); }} />
-                  <HotspotBadge stepNumber={3} active={hsWms === 'transfer_handover'} label="Transfer and PIN" onClick={() => { setHsWms('transfer_handover'); setSimUnitStage(3); }} />
-                </div>
-              </div>
-
-              <div className={`grid gap-2.5 ${isCompactFrame ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                {wmsStages.map((st, idx) => {
-                  const active = simUnitStage === idx;
-                  const completed = simUnitStage > idx;
-                  return (
-                    <button
-                      key={st.label}
-                      type="button"
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    { id: 'intake', hs: 'intake', step: 1, title: '1. GRN Barcode Scan', sub: '/admin/procurement' },
+                    { id: 'pick', hs: 'pick', step: 2, title: '2. Atomic Order Pick', sub: '/admin/wms' },
+                    { id: 'pin', hs: 'handover', step: 3, title: '3. PIN / Waybill Release', sub: '/admin/wms' },
+                  ] as const
+                ).map((stage) => (
+                  <button
+                    key={stage.id}
+                    type="button"
+                    onClick={() => {
+                      setDemoWmsStage(stage.id);
+                      setHsWms(stage.hs);
+                    }}
+                    className={`flex items-center justify-between rounded-lg border p-3 text-left text-xs transition-colors ${
+                      demoWmsStage === stage.id
+                        ? 'border-accent bg-tint/40 text-ink'
+                        : 'border-line bg-surface text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-semibold text-ink">{stage.title}</div>
+                      <div className="font-mono-tabular text-[11px] text-ink-muted">{stage.sub}</div>
+                    </div>
+                    <HotspotBadge
+                      stepNumber={stage.step}
+                      active={hsWms === stage.hs}
+                      label={stage.title}
                       onClick={() => {
-                        setSimUnitStage(idx as 0 | 1 | 2 | 3);
-                        setHsWms(idx === 0 ? 'grn_scan' : idx === 1 ? 'qa_seal' : 'transfer_handover');
+                        setDemoWmsStage(stage.id);
+                        setHsWms(stage.hs);
                       }}
-                      className={`rounded-xl border p-3.5 text-left transition-all ${
-                        active
-                          ? 'border-accent bg-tint ring-2 ring-accent/25'
-                          : completed
-                            ? 'border-accent/40 bg-surface'
-                            : 'border-line bg-surface-soft hover:border-line-strong'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-ink">{st.label}</span>
-                        {completed && <StatusBadge tone="success">Done</StatusBadge>}
-                        {active && <StatusBadge tone="info">Active</StatusBadge>}
-                      </div>
-                      <p className="mt-1.5 text-xs text-ink-muted">{st.desc}</p>
-                    </button>
-                  );
-                })}
+                    />
+                  </button>
+                ))}
               </div>
 
-              <div className="flex justify-end">
-                <Button
-                  size="sm"
-                  variant="accent"
-                  onClick={() => {
-                    const next = ((simUnitStage + 1) % 4) as 0 | 1 | 2 | 3;
-                    setSimUnitStage(next);
-                    setHsWms(next === 0 ? 'grn_scan' : next === 1 ? 'qa_seal' : 'transfer_handover');
-                  }}
-                >
-                  Advance Unit to Next Stage
-                </Button>
+              <div className="rounded-lg border border-line bg-surface p-4 text-xs">
+                {demoWmsStage === 'intake' && (
+                  <div className="space-y-2">
+                    <div className="font-semibold text-ink">USB-HID Barcode Scanner Device Intake</div>
+                    <p className="text-ink-muted">
+                      Select Product Variant + Warehouse + Bin, scan 15-digit IMEI or laptop serial, optionally scan tamper seal (<span className="font-mono-tabular">MET-SEAL-XXXXXX</span>) and battery %. Valid scans beep high and increment live storefront stock automatically.
+                    </p>
+                  </div>
+                )}
+                {demoWmsStage === 'pick' && (
+                  <div className="space-y-2">
+                    <div className="font-semibold text-ink">Paid Order Fulfillment &amp; Atomic IMEI Allocation</div>
+                    <p className="text-ink-muted">
+                      Open a shipment for any paid order, pick the order line, and scan each physical device. The database rejects wrong SKUs, wrong hubs, or duplicate scans before packing.
+                    </p>
+                  </div>
+                )}
+                {demoWmsStage === 'pin' && (
+                  <div className="space-y-2">
+                    <div className="font-semibold text-ink">One-Time 6-Digit Pickup PIN or Waybill Dispatch</div>
+                    <p className="text-ink-muted">
+                      Hub pickup orders issue a private 6-digit PIN directly to the buyer portal and email (never visible to warehouse staff). Enter the runner PIN at collection to mark delivered, or record Carrier Name + Waybill Number for cargo dispatch.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </InteractiveScreenFrame>
         )}
 
-        {/* MODULE 3: FINANCE, VAT INVOICES, WHT 2025 & EXPENSE APPROVALS */}
+        {/* MODULE 3: PAYMENTS, ACCOUNTING & WHT 2025 */}
         {activeModule === 'finance' && (
           <InteractiveScreenFrame
-            screenTitle="Bank Reconciliation, WHT 2025 Calculator & Expense Payouts"
-            routeBadge="/admin/payments -> /admin/analytics"
+            screenTitle="Bank Transfers, VAT Invoices, Accounting & NTA 2025 WHT"
+            routeBadge="myelectrade.com/admin/payments & /admin/analytics"
             effectiveDevice={effectiveDevice}
             detectedDevice={device.detectedDevice}
             deviceOverride={deviceOverride}
@@ -771,121 +791,129 @@ export const AdminGuidePage: React.FC = () => {
             activeHotspotId={hsFin}
             onSelectHotspot={setHsFin}
           >
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div
-                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 transition-colors ${
-                  hsFin === 'nip_confirm' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsFin === 'transfers' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
                 <div>
-                  <div className="text-xs font-bold text-ink">1. Pending Bank Transfer Queue</div>
-                  <div className="text-[11px] text-ink-muted">
-                    Match NIP Session ID + exact kobo, confirm receipt, and auto-issue a Sequential VAT Invoice
-                  </div>
+                  <div className="font-semibold text-ink">Pending Bank Transfers &amp; Sequential VAT Invoices</div>
+                  <p className="mt-0.5 text-ink-muted">
+                    Verify NIP Session ID + amount via private signed receipt link. Confirming full payment auto-issues a Sequential VAT Invoice and alerts the buyer.
+                  </p>
                 </div>
                 <HotspotBadge
                   stepNumber={1}
-                  active={hsFin === 'nip_confirm'}
-                  label="Confirm Transfer"
-                  onClick={() => setHsFin('nip_confirm')}
+                  active={hsFin === 'transfers'}
+                  label="Confirm transfers and manage holds"
+                  onClick={() => setHsFin('transfers')}
                 />
               </div>
 
-              {/* Interactive WHT 2025 2x No-TIN Rule Demo */}
+              {/* Live Production NTA 2025 WHT Calculator */}
               <div
-                className={`rounded-xl border p-4 transition-colors ${
-                  hsFin === 'wht_2025' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`space-y-3 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsFin === 'wht' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <HotspotBadge
-                      stepNumber={2}
-                      active={hsFin === 'wht_2025'}
-                      label="WHT 2025 Engine"
-                      onClick={() => setHsFin('wht_2025')}
-                    />
-                    <span className="text-xs font-bold text-ink">
-                      Nigerian WHT 2025 Auto-Calculator (Sample: NGN 500,000 Professional Fee)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSimVendorHasTin((v) => !v);
-                      setHsFin('wht_2025');
-                    }}
-                    className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                      simVendorHasTin ? 'bg-accent text-white' : 'bg-red-600 text-white'
-                    }`}
-                  >
-                    {simVendorHasTin ? 'Vendor TIN: Provided' : 'Vendor TIN: Missing (2x Penalty)'}
-                  </button>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-ink">
+                    Live NTA 2025 WHT Engine (Sample NGN 500,000 Resident Vendor Bill)
+                  </span>
+                  <HotspotBadge
+                    stepNumber={2}
+                    active={hsFin === 'wht'}
+                    label="NTA 2025 WHT calculator"
+                    onClick={() => setHsFin('wht')}
+                  />
                 </div>
-                <div className={`mt-3 grid gap-2 text-xs ${isCompactFrame ? 'grid-cols-1' : 'grid-cols-3'}`}>
-                  <div className="rounded-lg border border-line bg-surface-soft p-2.5">
-                    <div className="text-[11px] text-ink-muted">Applied WHT Rate</div>
-                    <div className="font-mono-tabular font-bold text-ink">{simWhtPct}%</div>
-                  </div>
-                  <div className="rounded-lg border border-line bg-surface-soft p-2.5">
-                    <div className="text-[11px] text-ink-muted">WHT Withheld for NRS/LIRS</div>
-                    <div className="font-mono-tabular font-bold text-accent">
-                      {formatNairaFromKobo(simWhtKobo)}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { id: 'goods', label: 'Goods (2%)' },
+                      { id: 'professional', label: 'Services (5%)' },
+                      { id: 'rent', label: 'Rent (10%)' },
+                    ] as const
+                  ).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setDemoWhtCat(c.id);
+                        setHsFin('wht');
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 font-medium ${
+                        demoWhtCat === c.id
+                          ? 'border-accent bg-tint text-ink'
+                          : 'border-line bg-surface-soft text-ink-muted'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                  <label className="ml-auto flex cursor-pointer items-center gap-2 font-medium text-ink">
+                    <input
+                      type="checkbox"
+                      checked={demoHasTin}
+                      onChange={(e) => {
+                        setDemoHasTin(e.target.checked);
+                        setHsFin('wht');
+                      }}
+                    />
+                    <span>Vendor has valid TIN</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-soft p-3 font-mono-tabular">
+                  <div>
+                    <div className="text-[11px] text-ink-muted">Applied Rate</div>
+                    <div className="font-bold text-ink">
+                      {whtSim.ratePct}% {whtSim.noTinPenaltyApplied ? '(2x No-TIN)' : ''}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-line bg-surface-soft p-2.5">
-                    <div className="text-[11px] text-ink-muted">Net Payable to Vendor</div>
-                    <div className="font-mono-tabular font-bold text-ink">
-                      {formatNairaFromKobo(simNetPayableKobo)}
+                  <div>
+                    <div className="text-[11px] text-ink-muted">WHT Withheld</div>
+                    <div className="font-bold text-amber-700 dark:text-amber-300">
+                      {formatNairaFromKobo(whtSim.whtAmountKobo)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-ink-muted">Net to Vendor</div>
+                    <div className="font-bold text-accent">
+                      {formatNairaFromKobo(whtSim.netPayableToVendorKobo)}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Staff Expense Request Payout Simulator */}
               <div
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
-                  hsFin === 'exp_approve' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsFin === 'requests' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <HotspotBadge
-                    stepNumber={3}
-                    active={hsFin === 'exp_approve'}
-                    label="Expense Approval"
-                    onClick={() => setHsFin('exp_approve')}
-                  />
-                  <div className="text-xs">
-                    <div className="font-bold text-ink">
-                      Hub Diesel Request (NGN 185,000)
-                    </div>
-                    <div className="text-[11px] text-ink-muted">
-                      {simExpPaid
-                        ? 'Paid (Ref: NIP-99210) -> Automatically posted to OPEX Ledger & requester alerted'
-                        : 'Pending Finance disbursement'}
-                    </div>
-                  </div>
+                <div>
+                  <div className="font-semibold text-ink">Staff Hub Expense Requests</div>
+                  <p className="mt-0.5 text-ink-muted">
+                    Any active staff member can submit hub expense requests; Finance Controller or Owner approves and logs payout reference.
+                  </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant={simExpPaid ? 'secondary' : 'accent'}
-                  onClick={() => {
-                    setSimExpPaid((v) => !v);
-                    setHsFin('exp_approve');
-                  }}
-                >
-                  {simExpPaid ? 'Reset Request' : 'Simulate Mark Paid'}
-                </Button>
+                <HotspotBadge
+                  stepNumber={3}
+                  active={hsFin === 'requests'}
+                  label="Staff expense requests"
+                  onClick={() => setHsFin('requests')}
+                />
               </div>
             </div>
           </InteractiveScreenFrame>
         )}
 
-        {/* MODULE 4: CRM, CAC REVIEW, SUPPORT INBOX & WARRANTY */}
+        {/* MODULE 4: CLIENTS, KYB, SUPPORT CHAT & WARRANTY */}
         {activeModule === 'crm' && (
           <InteractiveScreenFrame
-            screenTitle="Client Directory, CAC Review, CRM Notes & Support Inbox"
-            routeBadge="/admin/crm | /admin/messages"
+            screenTitle="Clients, CAC Verification, Support Inbox & Warranty"
+            routeBadge="myelectrade.com/admin/crm & /admin/messages"
             effectiveDevice={effectiveDevice}
             detectedDevice={device.detectedDevice}
             deviceOverride={deviceOverride}
@@ -894,95 +922,62 @@ export const AdminGuidePage: React.FC = () => {
             activeHotspotId={hsCrm}
             onSelectHotspot={setHsCrm}
           >
-            <div className="space-y-3.5">
+            <div className={`grid gap-3.5 ${isCompact ? 'grid-cols-1' : 'grid-cols-3'}`}>
               <div
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
-                  hsCrm === 'cac_review' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`space-y-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsCrm === 'kyb_dir' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink">CAC Review &amp; Directory</span>
                   <HotspotBadge
                     stepNumber={1}
-                    active={hsCrm === 'cac_review'}
-                    label="CAC Review"
-                    onClick={() => setHsCrm('cac_review')}
+                    active={hsCrm === 'kyb_dir'}
+                    label="CAC review and client directory"
+                    onClick={() => setHsCrm('kyb_dir')}
                   />
-                  <div className="text-xs">
-                    <div className="font-bold text-ink">Apex Phones Wholesale (CAC Submission)</div>
-                    <div className="text-[11px] text-ink-muted">
-                      Hold Limit:{' '}
-                      <strong className="text-accent">
-                        {simDealerVerified ? '50 units (Verified)' : '10 units (Pending Review)'}
-                      </strong>
-                    </div>
-                  </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant={simDealerVerified ? 'secondary' : 'accent'}
-                  onClick={() => {
-                    setSimDealerVerified((v) => !v);
-                    setHsCrm('cac_review');
-                  }}
-                >
-                  {simDealerVerified ? 'Reset' : 'Simulate Approve CAC'}
-                </Button>
+                <p className="text-ink-muted">
+                  Approve/reject CAC docs, adjust hold limits, set 7-day cooldowns, print Client Statements, and log immutable call/visit notes.
+                </p>
               </div>
 
-              <div className={`grid gap-3 ${isCompactFrame ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                <div
-                  className={`rounded-xl border p-3.5 transition-colors ${
-                    hsCrm === 'rep_notes' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-ink">Account Rep &amp; Immutable Call Notes</div>
-                    <HotspotBadge
-                      stepNumber={2}
-                      active={hsCrm === 'rep_notes'}
-                      label="CRM Notes"
-                      onClick={() => setHsCrm('rep_notes')}
-                    />
-                  </div>
-                  <div className="mt-2 text-xs text-ink-muted">
-                    Logged Timeline Notes: <strong className="font-mono-tabular text-ink">{simNoteCount}</strong>{' '}
-                    (cannot be deleted)
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="mt-2.5"
-                    onClick={() => {
-                      setSimNoteCount((n) => n + 1);
-                      setHsCrm('rep_notes');
-                    }}
-                  >
-                    Log Sample Call Note
-                  </Button>
+              <div
+                className={`space-y-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsCrm === 'inbox' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink">Support Inbox &amp; Outreach</span>
+                  <HotspotBadge
+                    stepNumber={2}
+                    active={hsCrm === 'inbox'}
+                    label="Support chat and proactive outreach"
+                    onClick={() => setHsCrm('inbox')}
+                  />
                 </div>
+                <p className="text-ink-muted">
+                  Reply to buyer threads or start proactive conversations with optional email alerts and media attachments up to 50 MB.
+                </p>
+              </div>
 
-                <div
-                  className={`rounded-xl border p-3.5 transition-colors ${
-                    hsCrm === 'support_rma' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                      <MessageSquare className="h-3.5 w-3.5 text-accent" />
-                      <span>Support Inbox &amp; Warranty RMA</span>
-                    </div>
-                    <HotspotBadge
-                      stepNumber={3}
-                      active={hsCrm === 'support_rma'}
-                      label="Support and RMA"
-                      onClick={() => setHsCrm('support_rma')}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs text-ink-muted">
-                    Reply to buyers with up to 50 MB attachments, inspect unboxing clips, and pass
-                    or reject 5-point warranty claims with instant email alerts.
-                  </p>
+              <div
+                className={`space-y-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsCrm === 'rma' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink">Warranty RMA &amp; Waitlist</span>
+                  <HotspotBadge
+                    stepNumber={3}
+                    active={hsCrm === 'rma'}
+                    label="Warranty claims and restock demand"
+                    onClick={() => setHsCrm('rma')}
+                  />
                 </div>
+                <p className="text-ink-muted">
+                  Inspect claims (A+ 90d, A 60d, B 30d; seal intact + Activation Lock off) and review buyer restock demand requests.
+                </p>
               </div>
             </div>
           </InteractiveScreenFrame>
@@ -991,8 +986,8 @@ export const AdminGuidePage: React.FC = () => {
         {/* MODULE 5: MARKETING & BROADCASTS */}
         {activeModule === 'marketing' && (
           <InteractiveScreenFrame
-            screenTitle="Smart Segments, Branded Stock Broadcasts & 0-100 Scoring"
-            routeBadge="/admin/marketing"
+            screenTitle="Marketing Segments, Resend Broadcasts & Buyer Scoring"
+            routeBadge="myelectrade.com/admin/marketing"
             effectiveDevice={effectiveDevice}
             detectedDevice={device.detectedDevice}
             deviceOverride={deviceOverride}
@@ -1001,41 +996,41 @@ export const AdminGuidePage: React.FC = () => {
             activeHotspotId={hsMkt}
             onSelectHotspot={setHsMkt}
           >
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  hsMkt === 'segments' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`space-y-2.5 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsMkt === 'segments' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-ink">1. Select Target Wholesale Segment</span>
+                  <span className="font-semibold text-ink">Smart Audience Segments (Opt-In Only)</span>
                   <HotspotBadge
                     stepNumber={1}
                     active={hsMkt === 'segments'}
-                    label="Smart Segments"
+                    label="8 smart audience segments"
                     onClick={() => setHsMkt('segments')}
                   />
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { id: 'vip', label: 'VIP Buyers (NGN 5M+)' },
-                      { id: 'verified', label: 'CAC-Verified Resellers' },
-                      { id: 'dormant', label: 'Dormant 30d+ Buyers' },
-                      { id: 'waitlist', label: 'Restock Waitlist' },
-                    ] as const
-                  ).map((seg) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'all_subscribed', label: 'All Subscribed' },
+                    { id: 'verified_resellers', label: 'Verified Resellers' },
+                    { id: 'vip_buyers', label: 'VIP Buyers' },
+                    { id: 'dormant_30d', label: 'Dormant 30d+' },
+                    { id: 'restock_waitlist', label: 'Restock Waitlist' },
+                    { id: 'account_corporate', label: 'Corporate Buyers' },
+                  ].map((seg) => (
                     <button
                       key={seg.id}
                       type="button"
                       onClick={() => {
-                        setSimSegment(seg.id);
+                        setDemoSegment(seg.id);
                         setHsMkt('segments');
                       }}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        simSegment === seg.id
-                          ? 'bg-brand text-brand-ink'
-                          : 'border border-line bg-surface-soft text-ink-muted hover:text-ink'
+                      className={`rounded-md border px-2.5 py-1 font-medium ${
+                        demoSegment === seg.id
+                          ? 'border-accent bg-tint text-ink'
+                          : 'border-line bg-surface-soft text-ink-muted'
                       }`}
                     >
                       {seg.label}
@@ -1044,74 +1039,33 @@ export const AdminGuidePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className={`grid gap-3 ${isCompactFrame ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                <div
-                  className={`rounded-xl border p-3.5 transition-colors ${
-                    hsMkt === 'test_send' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-ink">2. Test Email to Live Resend Broadcast</div>
-                    <HotspotBadge
-                      stepNumber={2}
-                      active={hsMkt === 'test_send'}
-                      label="Test and Broadcast"
-                      onClick={() => setHsMkt('test_send')}
-                    />
-                  </div>
-                  <p className="mt-1.5 text-xs text-ink-muted">
-                    Always send a preview to your own inbox before broadcasting to the selected
-                    segment. Resend webhooks track delivered, opens, clicks, and auto-suppress
-                    bounces.
-                  </p>
-                  <Button
-                    size="sm"
-                    variant={simTestSent ? 'secondary' : 'accent'}
-                    className="mt-2.5"
-                    onClick={() => {
-                      setSimTestSent((v) => !v);
-                      setHsMkt('test_send');
-                    }}
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    <span>{simTestSent ? 'Preview Checked (Ready to Broadcast)' : 'Simulate Send Test Email'}</span>
-                  </Button>
-                </div>
-
-                <div
-                  className={`rounded-xl border p-3.5 transition-colors ${
-                    hsMkt === 'promos_score' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-ink">3. Promo Codes &amp; 0-100 Scoring</div>
-                    <HotspotBadge
-                      stepNumber={3}
-                      active={hsMkt === 'promos_score'}
-                      label="Promos and Lead Scoring"
-                      onClick={() => setHsMkt('promos_score')}
-                    />
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <StatusBadge tone="success">Hot (75-100)</StatusBadge>
-                    <StatusBadge tone="info">Warm (50-74)</StatusBadge>
-                    <StatusBadge tone="neutral">Active (25-49)</StatusBadge>
-                  </div>
-                  <p className="mt-2 text-xs text-ink-muted">
-                    Scores combine lifetime spend, CAC verification, 30-day orders, waitlist demand,
-                    and email clicks.
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsMkt === 'broadcast' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
+                }`}
+              >
+                <div>
+                  <div className="font-semibold text-ink">Test Email Preview, Live Broadcast &amp; Promo Codes</div>
+                  <p className="mt-0.5 text-ink-muted">
+                    Send a test email to yourself first, then dispatch via Resend with webhook tracking (delivered, opens, clicks, bounces), optional in-app alerts, and 0-100 buyer engagement scores.
                   </p>
                 </div>
+                <HotspotBadge
+                  stepNumber={2}
+                  active={hsMkt === 'broadcast'}
+                  label="Test email and live broadcast"
+                  onClick={() => setHsMkt('broadcast')}
+                />
               </div>
             </div>
           </InteractiveScreenFrame>
         )}
 
-        {/* MODULE 6: SECURITY, 11-ROLE RBAC, WAREHOUSES & SOPS */}
+        {/* MODULE 6: STAFF RBAC, MULTI-HUB & SECURITY */}
         {activeModule === 'security' && (
           <InteractiveScreenFrame
-            screenTitle="11-Role RBAC, Multi-Warehouse Scoping & Editable Role SOPs"
-            routeBadge="/admin/security"
+            screenTitle="Staff Roles, Warehouse Scoping, Governance & Audit Log"
+            routeBadge="myelectrade.com/admin/security"
             effectiveDevice={effectiveDevice}
             detectedDevice={device.detectedDevice}
             deviceOverride={deviceOverride}
@@ -1120,102 +1074,68 @@ export const AdminGuidePage: React.FC = () => {
             activeHotspotId={hsSec}
             onSelectHotspot={setHsSec}
           >
-            <div className="space-y-3.5">
+            <div className={`grid gap-3.5 ${isCompact ? 'grid-cols-1' : 'grid-cols-2'}`}>
               <div
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  hsSec === 'role_preview' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`space-y-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsSec === 'rbac' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-ink">
-                    1. Promote Staff with Live Role Capability Preview
-                  </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink">11-Role RBAC &amp; Segregation of Duties</span>
                   <HotspotBadge
                     stepNumber={1}
-                    active={hsSec === 'role_preview'}
-                    label="Role Preview"
-                    onClick={() => setHsSec('role_preview')}
+                    active={hsSec === 'rbac'}
+                    label="Staff RBAC and Segregation of Duties"
+                    onClick={() => setHsSec('rbac')}
                   />
                 </div>
-                <p className="mt-1.5 text-xs text-ink-muted">
-                  Select a role in Staff &amp; Settings to inspect every granted permission and
-                  restricted boundary BEFORE activating a staff account. Last-Owner guard prevents
-                  removing the final Owner.
+                <p className="text-ink-muted">
+                  Promote signed-in emails to staff, scope them to specific warehouse hubs, and preview permissions first. Non-owners are blocked from holding both Pick/Dispatch and Payment Confirmation.
                 </p>
               </div>
 
               <div
-                className={`rounded-xl border p-3.5 transition-colors ${
-                  hsSec === 'multi_hub' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
+                className={`space-y-2 rounded-lg border p-3.5 text-xs transition-colors ${
+                  hsSec === 'hubs_gov' ? 'border-accent bg-tint/20' : 'border-line bg-surface'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <HotspotBadge
-                      stepNumber={2}
-                      active={hsSec === 'multi_hub'}
-                      label="Multi-Warehouse Scoping"
-                      onClick={() => setHsSec('multi_hub')}
-                    />
-                    <span className="text-xs font-bold text-ink">
-                      2. Multi-Warehouse Staff Access Chips (Click to toggle hubs)
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink">Hubs, Governance, MFA &amp; Audit Trail</span>
+                  <HotspotBadge
+                    stepNumber={2}
+                    active={hsSec === 'hubs_gov'}
+                    label="Hubs, governance, MFA and audit trail"
+                    onClick={() => setHsSec('hubs_gov')}
+                  />
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {['Primary Hub', 'Abuja Hub', 'Port Harcourt Hub', 'Kano Hub'].map((hub) => {
-                    const assigned = simPreviewHubs.includes(hub);
-                    return (
-                      <button
-                        key={hub}
-                        type="button"
-                        onClick={() => {
-                          setSimPreviewHubs((prev) =>
-                            prev.includes(hub)
-                              ? prev.length > 1
-                                ? prev.filter((h) => h !== hub)
-                                : prev
-                              : [...prev, hub]
-                          );
-                          setHsSec('multi_hub');
-                        }}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                          assigned
-                            ? 'border-accent bg-tint text-accent'
-                            : 'border-line bg-surface-soft text-ink-muted hover:text-ink'
-                        }`}
-                      >
-                        {assigned ? `Assigned: ${hub}` : `+ Assign ${hub}`}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div
-                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 transition-colors ${
-                  hsSec === 'sops_audit' ? 'border-accent bg-tint/30' : 'border-line bg-surface'
-                }`}
-              >
-                <div className="flex items-center gap-2 text-xs">
-                  <BarChart3 className="h-4 w-4 text-accent" />
-                  <span>
-                    <strong className="text-ink">3. Live Role SOPs &amp; Immutable Audit Log:</strong>{' '}
-                    <span className="text-ink-muted">
-                      Every staff role sees its daily SOP card on /admin; all changes log permanently.
-                    </span>
-                  </span>
-                </div>
-                <HotspotBadge
-                  stepNumber={3}
-                  active={hsSec === 'sops_audit'}
-                  label="SOPs and Audit Log"
-                  onClick={() => setHsSec('sops_audit')}
-                />
+                <p className="text-ink-muted">
+                  Add hubs, toggle Solo Owner vs. Dual Control governance, configure VAT mode, enroll TOTP MFA, edit Role SOPs, and inspect the immutable Audit Log. Admin sessions lock after 30 minutes idle.
+                </p>
               </div>
             </div>
           </InteractiveScreenFrame>
         )}
+      </section>
+
+      {/* Bottom Device & Security Quick Reference */}
+      <div className="grid gap-4 border-t border-line pt-6 text-xs sm:grid-cols-2">
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5 font-semibold text-ink">
+            <ShieldCheck className="h-4 w-4 text-accent" />
+            <span>Working on Your {device.deviceLabel}</span>
+          </div>
+          <p className="leading-relaxed text-ink-muted">{device.navHint}</p>
+        </div>
+        <div className="space-y-1">
+          <div className="font-semibold text-ink">Need to Edit Role Checklists?</div>
+          <p className="leading-relaxed text-ink-muted">
+            Owners can update each role&apos;s daily checklist, SLA targets, and reporting cadence under{' '}
+            <Link to="/admin/security" className="font-medium text-accent hover:underline">
+              Staff &amp; Settings
+            </Link>
+            .
+          </p>
+        </div>
       </div>
     </div>
   );

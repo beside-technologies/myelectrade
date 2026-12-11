@@ -21,6 +21,7 @@ import type {
 } from '../../lib/database.types.ts';
 import { formatNairaFromKobo } from '../../lib/money.ts';
 import { formatTrackingMode } from '../../lib/formatLabels.ts';
+import { parseProductSummary } from '../../lib/productSpecs.ts';
 import {
   buildTierGroupKey,
   calculateWholesaleCartTotals,
@@ -240,6 +241,7 @@ export const ProductDetailPage: React.FC = () => {
     CATEGORY_STUDIO_PHOTO[product.category] ||
     '/store/cat-smartphones.jpg';
   const walkaroundVideo = parseWalkaroundVideo(product.walkaround_video_url);
+  const parsedSummary = parseProductSummary(product.summary);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -334,7 +336,25 @@ export const ProductDetailPage: React.FC = () => {
             </StatusBadge>
           </div>
           <h1 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">{product.title}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">{product.summary}</p>
+          {parsedSummary.overview && (
+            <p className="mt-3 text-sm leading-relaxed text-ink-muted">{parsedSummary.overview}</p>
+          )}
+
+          {parsedSummary.specs.length > 0 && (
+            <div className="mt-5 rounded-xl border border-line bg-surface p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Device Technical Specifications
+              </h2>
+              <dl className="mt-3 grid gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2">
+                {parsedSummary.specs.map((spec) => (
+                  <div key={spec.label} className="flex flex-col border-b border-line/70 pb-2">
+                    <dt className="text-ink-muted">{spec.label}</dt>
+                    <dd className="mt-0.5 font-medium text-ink">{spec.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
 
           <div className="mt-4 flex items-center gap-2 rounded-brand border border-line bg-surface-soft px-3.5 py-2.5 text-xs text-ink-muted">
             <ShieldCheck className="h-4 w-4 text-accent shrink-0" />
@@ -427,7 +447,7 @@ export const ProductDetailPage: React.FC = () => {
                     <td className="px-4 py-3 text-xs">
                       <div className="font-medium text-ink">{variant.grade}</div>
                       <div className="text-ink-muted">
-                        {variant.is_warranty_eligible ? 'Untampered Warranty Eligible' : 'As-Is / No Warranty'}
+                        {variant.packaging_type} / {variant.is_warranty_eligible ? 'Warranty Eligible' : 'As-Is / No Warranty'}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right font-mono-tabular text-xs font-semibold">
@@ -508,7 +528,7 @@ export const ProductDetailPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="mt-2 text-xs text-ink-muted">
-                  {variant.sim_spec} · {variant.network_lock} · {variant.grade}
+                  {variant.sim_spec} / {variant.network_lock} / {variant.grade} / {variant.packaging_type}
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
                   <span className="text-xs font-medium text-ink-muted">

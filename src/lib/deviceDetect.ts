@@ -42,26 +42,26 @@ export function getDeviceMetadata(kind: DeviceKind): Pick<
     return {
       deviceLabel: 'Mobile Phone',
       navHint:
-        'Tap the menu button in the top corner to switch pages. Swipe left or right on tab bars and tap numbered pins below each preview to explore.',
+        'Use the top-right menu button to switch pages, and tap numbered steps in each preview to inspect details.',
       uploadHint:
-        'Use your phone camera directly when uploading transfer receipts, CAC certificates, or 50 MB unboxing videos.',
+        'Take a photo directly with your phone camera or select files from your gallery when uploading receipts, CAC documents, or videos.',
     };
   }
   if (kind === 'tablet') {
     return {
       deviceLabel: 'Tablet',
       navHint:
-        'Tap sidebar tabs or use the compact drawer in portrait mode. Tap any numbered pin inside a screen to see step details side by side.',
+        'Use the sidebar in landscape or the top menu in portrait. Tap any numbered step to read how each control works.',
       uploadHint:
-        'Upload files from Photos, Files, or your tablet camera for receipts, CAC documents, and product walkaround videos.',
+        'Upload documents, photos, or walkaround clips directly from your tablet Photos or Files app.',
     };
   }
   return {
     deviceLabel: 'Desktop PC',
     navHint:
-      'Use the persistent left sidebar and top search bar for fast switching. Click numbered pins inside each screen or step through with Previous / Next.',
+      'Use the left sidebar (which scrolls independently) to move between sections, and click numbered steps in any screen preview.',
     uploadHint:
-      'Drag and drop PDFs, images, or 50 MB MP4/MOV clips directly from your computer. Warehouse clerks can also plug in a USB barcode scanner.',
+      'Upload PDFs, images, or up to 50 MB MP4/MOV videos directly from your computer.',
   };
 }
 

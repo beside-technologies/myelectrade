@@ -12,6 +12,7 @@ import type {
   SimSpec,
 } from '../../lib/database.types.ts';
 import { formatNairaFromKobo } from '../../lib/money.ts';
+import { parseProductSummary } from '../../lib/productSpecs.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { StateBlock } from '../../components/ui/StateBlock.tsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
@@ -353,6 +354,7 @@ export const CatalogPage: React.FC = () => {
                     product.product_media?.[0];
                   const gradesPresent = Array.from(new Set(activeVariants.map((v) => v.grade)));
                   const fallbackImg = CATEGORY_FALLBACK_IMG[product.category];
+                  const parsedSummary = parseProductSummary(product.summary);
 
                   return (
                     <Link
@@ -379,9 +381,17 @@ export const CatalogPage: React.FC = () => {
                         <h2 className="mt-1 text-base font-semibold text-ink group-hover:text-accent">
                           {product.title}
                         </h2>
-                        {product.summary && (
+                        {parsedSummary.overview && (
                           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
-                            {product.summary}
+                            {parsedSummary.overview}
+                          </p>
+                        )}
+                        {!parsedSummary.overview && parsedSummary.specs.length > 0 && (
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                            {parsedSummary.specs
+                              .slice(0, 2)
+                              .map((s) => `${s.label}: ${s.value}`)
+                              .join(' | ')}
                           </p>
                         )}
 

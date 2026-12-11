@@ -3,10 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { detectDeviceKind, getDeviceMetadata } from '../src/lib/deviceDetect.ts';
 import { ORDERED_ROLE_CODES, ROLE_TEMPLATES } from '../src/lib/rbac.ts';
+import {
+  createPresetSpecRows,
+  DEFAULT_TRACKING_BY_CATEGORY,
+  parseProductSummary,
+  serializeProductSummary,
+  suggestSkuCode,
+} from '../src/lib/productSpecs.ts';
 
 const ROOT = process.cwd();
 
-describe('Interactive Guide Device Detection & 11-Role Coverage', () => {
+describe('Interactive Guide Device Detection, 11-Role Coverage & Product Specs', () => {
   it('classifies mobile phones, tablets, and desktop PCs accurately', () => {
     expect(
       detectDeviceKind({
@@ -56,7 +63,7 @@ describe('Interactive Guide Device Detection & 11-Role Coverage', () => {
 
     expect(mobile.navHint).not.toBe(desktop.navHint);
     expect(mobile.uploadHint.toLowerCase()).toContain('camera');
-    expect(desktop.uploadHint.toLowerCase()).toContain('barcode scanner');
+    expect(desktop.uploadHint).toContain('50 MB');
   });
 
   it('covers all 11 ERP staff roles with full responsibilities, restrictions, and primary guide modules', () => {
@@ -93,5 +100,38 @@ describe('Interactive Guide Device Detection & 11-Role Coverage', () => {
     expect(publicLayout).toContain('to="/guide"');
     expect(appLayout).toContain('to="/guide"');
     expect(adminLayout).toContain("to: '/admin/guide'");
+  });
+
+  it('round-trips structured product technical specs and generates clean SKU codes', () => {
+    const encoded = serializeProductSummary('Clean flagship wholesale lot.', [
+      { label: 'Display', value: '6.7-inch OLED 120Hz' },
+      { label: 'Processor', value: 'Apple A17 Pro' },
+      { label: 'Empty Row', value: '   ' },
+    ]);
+    const parsed = parseProductSummary(encoded);
+    expect(parsed.overview).toBe('Clean flagship wholesale lot.');
+    expect(parsed.specs).toEqual([
+      { label: 'Display', value: '6.7-inch OLED 120Hz' },
+      { label: 'Processor', value: 'Apple A17 Pro' },
+    ]);
+
+    const plain = parseProductSummary('Simple summary without structured specs.');
+    expect(plain.overview).toBe('Simple summary without structured specs.');
+    expect(plain.specs).toEqual([]);
+
+    expect(createPresetSpecRows('smartphones').length).toBeGreaterThanOrEqual(5);
+    expect(DEFAULT_TRACKING_BY_CATEGORY.smartphones).toBe('imei_serialized');
+    expect(DEFAULT_TRACKING_BY_CATEGORY.laptops).toBe('serial_only');
+    expect(DEFAULT_TRACKING_BY_CATEGORY.accessories).toBe('quantity_only');
+
+    expect(
+      suggestSkuCode({
+        brand: 'Apple',
+        title: 'iPhone 15 Pro Max',
+        storage: '256GB',
+        color: 'Natural Titanium',
+        grade: 'Grade A (Standard Wholesale)',
+      })
+    ).toBe('APP-IP15PRM-256GB-NAT-GA');
   });
 });
