@@ -160,7 +160,7 @@ const HOTSPOTS_CRM: GuideHotspot[] = [
     title: 'CAC / KYB Review & Client Directory (/admin/crm)',
     summary:
       'Review uploaded CAC certificates, TIN certificates, or Director IDs via signed private links and Approve or Reject (notifying the buyer in-app and by email). In Client Directory, edit hold limits, apply or clear a 7-day hold cooldown, assign an account rep, revoke pickup runners, or print a Client Statement.',
-    mobileTip: 'Approving CAC automatically unlocks verified business limits (50 units / 5 active orders).',
+    mobileTip: 'Approving CAC automatically unlocks 50-unit unpaid hold limits (5 active orders), and managers can raise trusted buyers up to 5,000 units.',
     tabletTip: 'Search clients by name, email, phone, or business legal name.',
     desktopTip: 'Every client profile also tracks immutable CRM notes (Call, WhatsApp, Hub Visit, Follow-Up, Risk Flag).',
   },

@@ -117,12 +117,12 @@ export const DealerDashboardPage: React.FC = () => {
           <div className="space-y-1">
             <div className="text-sm font-semibold text-ink">
               {needsCacVerification
-                ? 'Verify your business to unlock higher order limits'
+                ? 'Verify your business to unlock higher stock-hold limits'
                 : `Your profile is ${completion.percent}% complete`}
             </div>
             <p className="text-sm text-ink-muted">
               {needsCacVerification
-                ? 'Upload your CAC registration certificate or TIN document to raise your stock hold limit to 50 units and 5 active orders.'
+                ? 'Upload your CAC registration certificate or TIN document to raise your instant unpaid stock-hold limit to 50 units and 5 active orders (custom limits up to 5,000 available via support).'
                 : `Missing details: ${completion.missingLabels.join(', ')}.`}
             </p>
           </div>
@@ -143,14 +143,27 @@ export const DealerDashboardPage: React.FC = () => {
           <div className="mt-1 text-xs text-ink-muted">Concurrent order limit</div>
         </div>
         <div className="rounded-xl border border-line bg-surface p-5 shadow-card">
-          <div className="text-xs font-medium text-ink-muted">Maximum Units Per Order</div>
+          <div className="text-xs font-medium text-ink-muted">Instant Stock-Hold Limit</div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-ink">
-            {profile?.max_hold_units ?? 10}
+            {profile?.max_hold_units ?? 10}{' '}
+            <span className="text-sm font-medium text-ink-muted">units</span>
           </div>
           <div className="mt-1 text-xs text-ink-muted">
-            {organization?.kyb_status === 'verified'
-              ? 'Verified business tier active'
-              : 'Verify CAC to raise limit to 50'}
+            {organization?.kyb_status === 'verified' ? (
+              <>
+                Unpaid hold cap. Need more?{' '}
+                <Link to="/app/messages" className="font-medium text-accent hover:underline">
+                  Request up to 5,000
+                </Link>
+              </>
+            ) : (
+              <>
+                Unpaid hold cap. Verify CAC for 50, or{' '}
+                <Link to="/app/messages" className="font-medium text-accent hover:underline">
+                  request higher bulk limits
+                </Link>
+              </>
+            )}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-surface p-5 shadow-card">
@@ -2084,7 +2097,7 @@ export const DealerAccountPage: React.FC = () => {
       {accountTab === 'verification' && (
       <SectionCard
         title="Business Verification (CAC & Tax Documents)"
-        description="Upload your CAC certificate, TIN certificate, or director ID to verify your business and raise your order hold limit to 50 units."
+        description="Upload your CAC certificate, TIN certificate, or director ID to verify your business and raise your instant unpaid stock-hold limit to 50 units (custom limits up to 5,000 available via support)."
         badge={
           <StatusBadge
             tone={

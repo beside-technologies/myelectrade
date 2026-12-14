@@ -110,7 +110,7 @@ const HOTSPOTS_CHECKOUT: GuideHotspot[] = [
       'Direct checkout requires at least 3 total units in your cart (mix any products). For 1 or 2 units, start or join a Group Buy pool (48-hour window; each buyer gets their own separate order, invoice, and IMEI warranty once 3/3 slots fill). Need internal approval? Export a 6-hour Pro-Forma Invoice without locking stock.',
     mobileTip: 'Use Export Pro-Forma Invoice at the top of Cart & Checkout to save or print a PDF.',
     tabletTip: 'Exporting a quote never uses up your active unpaid order quota.',
-    desktopTip: 'Default limits allow 2 active unpaid orders and 10 units per order (5 orders / 50 units after CAC verification).',
+    desktopTip: 'Default unpaid stock-hold caps start at 2 active orders and 10 units (5 orders / 50 units after CAC verification, with custom limits up to 5,000 available via support).',
   },
   {
     id: 'delivery',
@@ -173,7 +173,7 @@ const HOTSPOTS_SUPPORT: GuideHotspot[] = [
     stepNumber: 1,
     title: 'CAC Verification & Authorized Pickup Runners',
     summary:
-      'Under Account & Verification, Resellers and Corporate buyers upload a CAC Registration Certificate, TIN Certificate, or Director ID (up to 10 MB) to lift limits to 50 units and 5 active orders. Under Pickup Runners, authorize or revoke runners using their name, phone, and last 4 digits of NIN.',
+      'Under Account & Verification, Resellers and Corporate buyers upload a CAC Registration Certificate, TIN Certificate, or Director ID (up to 10 MB) to raise instant unpaid stock-hold caps to 50 units and 5 active orders (custom bulk limits up to 5,000 can be requested in Messages). Under Pickup Runners, authorize or revoke runners using their name, phone, and last 4 digits of NIN.',
     mobileTip: 'Photograph your CAC document clearly or upload the PDF from your phone.',
     tabletTip: 'Your submission history displays reviewer notes if a clearer scan is requested.',
     desktopTip: 'Account type locks automatically after business verification is approved.',
@@ -1026,7 +1026,7 @@ export const ClientGuidePage: React.FC = () => {
                     {demoKybApproved ? 'Verified Business' : 'Pending Review'}
                   </StatusBadge>
                   <span className="font-mono-tabular text-[11px] text-ink-muted">
-                    Limit: {demoKybApproved ? '50 units / 5 orders' : '10 units / 2 orders'}
+                    Hold Cap: {demoKybApproved ? '50+ units / 5 orders' : '10 units / 2 orders'}
                   </span>
                 </div>
                 <button
